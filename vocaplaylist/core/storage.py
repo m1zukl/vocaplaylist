@@ -61,6 +61,12 @@ _MIGRATIONS: tuple[str, ...] = (
         updated_at            TEXT NOT NULL  -- UTC ISO 8601
     );
     """,
+    # v2: 보이스뱅크 부모(baseVoicebank) 캐시. base_known=1 이면 fields=BaseVoicebank 로
+    #     조회한 결과라서 base_voicebank_id 가 NULL이어도 "부모 없음"이 확정된 상태다.
+    """
+    ALTER TABLE artist_name_cache ADD COLUMN base_voicebank_id INTEGER;
+    ALTER TABLE artist_name_cache ADD COLUMN base_known INTEGER NOT NULL DEFAULT 0;
+    """,
 )
 
 SCHEMA_VERSION = len(_MIGRATIONS)
@@ -100,6 +106,8 @@ class CachedArtistName:
     default_name: str
     default_name_language: str | None
     artist_type: str | None
+    base_voicebank_id: int | None = None
+    base_known: bool = False
     updated_at: datetime | None = field(default=None, compare=False)
 
 
@@ -334,11 +342,22 @@ class Storage:
             for e in entries:
                 conn.execute(
                     "INSERT INTO artist_name_cache (artist_id, default_name, "
-                    "default_name_language, artist_type, updated_at) VALUES (?, ?, ?, ?, ?) "
+                    "default_name_language, artist_type, base_voicebank_id, base_known, "
+                    "updated_at) VALUES (?, ?, ?, ?, ?, ?, ?) "
                     "ON CONFLICT(artist_id) DO UPDATE SET default_name = excluded.default_name, "
                     "default_name_language = excluded.default_name_language, "
-                    "artist_type = excluded.artist_type, updated_at = excluded.updated_at",
-                    (e.artist_id, e.default_name, e.default_name_language, e.artist_type, now),
+                    "artist_type = excluded.artist_type, "
+                    "base_voicebank_id = excluded.base_voicebank_id, "
+                    "base_known = excluded.base_known, updated_at = excluded.updated_at",
+                    (
+                        e.artist_id,
+                        e.default_name,
+                        e.default_name_language,
+                        e.artist_type,
+                        e.base_voicebank_id,
+                        int(e.base_known),
+                        now,
+                    ),
                 )
 
     def get_artist_names(self, artist_ids: Iterable[int]) -> dict[int, CachedArtistName]:
@@ -360,6 +379,8 @@ class Storage:
                         default_name=str(r["default_name"]),
                         default_name_language=r["default_name_language"],
                         artist_type=r["artist_type"],
+                        base_voicebank_id=r["base_voicebank_id"],
+                        base_known=bool(r["base_known"]),
                         updated_at=datetime.fromisoformat(r["updated_at"]),
                     )
         return result

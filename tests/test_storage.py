@@ -167,3 +167,32 @@ def test_concurrent_quota_writes_from_threads(storage: Storage) -> None:
     with ThreadPoolExecutor(max_workers=8) as pool:
         list(pool.map(lambda _: storage.add_quota_units(d, 1), range(400)))
     assert storage.get_quota_units(d) == 400
+
+
+def test_migration_from_v1_keeps_rows(tmp_path: Path) -> None:
+    from vocaplaylist.core import storage as storage_mod
+
+    path = tmp_path / "v1.db"
+    conn = sqlite3.connect(path)
+    conn.executescript(storage_mod._MIGRATIONS[0] + "\nPRAGMA user_version = 1;")
+    conn.execute(
+        "INSERT INTO artist_name_cache VALUES (1, '初音ミク', 'Japanese', 'Vocaloid', "
+        "'2026-01-01T00:00:00+00:00')"
+    )
+    conn.commit()
+    conn.close()
+    with Storage(path) as st:
+        assert st.schema_version() == SCHEMA_VERSION
+        got = st.get_artist_names([1])[1]
+        assert got.default_name == "初音ミク"
+        assert got.base_known is False
+        assert got.base_voicebank_id is None
+
+
+def test_artist_cache_base_fields(storage: Storage) -> None:
+    storage.upsert_artist_names(
+        [CachedArtistName(75, "初音ミク Append (Dark)", "Japanese", "Vocaloid", 343, True)]
+    )
+    got = storage.get_artist_names([75])[75]
+    assert got.base_voicebank_id == 343
+    assert got.base_known is True

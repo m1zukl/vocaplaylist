@@ -79,11 +79,12 @@ class SongArtist:
 
     @property
     def is_producer(self) -> bool:
-        return "Producer" in self.categories
+        """프로듀서 계열 크레딧: categories ∩ {Producer, Circle, Band} ≠ ∅ (결정 #13)."""
+        return not self.categories.isdisjoint(PRODUCER_CATEGORIES)
 
     @property
     def is_vocalist(self) -> bool:
-        return "Vocalist" in self.categories
+        return VOCALIST_CATEGORY in self.categories
 
 
 @dataclass(frozen=True, slots=True)
@@ -109,3 +110,80 @@ class Song:
     publish_date: date | None
     artists: tuple[SongArtist, ...] = field(default=())
     pvs: tuple[PV, ...] = field(default=())
+
+
+# ---------------------------------------------------------------------- 필터 조건
+
+
+class GroupMode(StrEnum):
+    """그룹 내 결합 방식."""
+
+    OR = "or"
+    AND = "and"
+
+
+# 프로듀서 그룹 매칭에 쓰는 곡 크레딧 categories (결정 #13).
+# 실제 응답에서 supercell(OtherGroup)은 곡 크레딧에서 "Circle"로 나온다.
+PRODUCER_CATEGORIES: frozenset[str] = frozenset({"Producer", "Circle", "Band"})
+VOCALIST_CATEGORY = "Vocalist"
+
+
+class ExclusionReason(StrEnum):
+    """결과 테이블에 표시하는 제외 사유(한국어 UI 문자열)."""
+
+    NO_PUBLISH_DATE = "공개일 정보 없음"
+    NO_YOUTUBE_ORIGINAL_PV = "YouTube 원본 PV 없음"
+    DUPLICATE_IN_RESULTS = "결과 내 중복"
+    VIDEO_DELETED = "영상 없음(삭제됨)"
+    VIDEO_PRIVATE = "비공개 영상"
+    NO_VIEW_COUNT = "조회수 정보 없음"
+    VIEWS_BELOW_MIN = "조회수 최소값 미만"
+    VIEWS_ABOVE_MAX = "조회수 최대값 초과"
+    ALREADY_IN_PLAYLIST = "이미 재생목록에 있음"
+    PLAYLIST_LIMIT = "재생목록 항목 수 상한 초과"
+
+
+@dataclass(frozen=True, slots=True)
+class FilterSpec:
+    """사용자가 입력한 필터 조건(사양 3.2). 그룹 간 결합은 항상 AND."""
+
+    producer_ids: tuple[int, ...] = ()
+    producer_mode: GroupMode = GroupMode.OR
+    vocal_ids: tuple[int, ...] = ()
+    vocal_mode: GroupMode = GroupMode.OR
+    include_child_voicebanks: bool = True
+    start: date | None = None
+    end: date | None = None
+    min_views: int | None = None
+    max_views: int | None = None
+
+    @property
+    def has_period(self) -> bool:
+        return self.start is not None or self.end is not None
+
+    @property
+    def has_view_limits(self) -> bool:
+        return self.min_views is not None or self.max_views is not None
+
+    def validation_errors(self) -> list[str]:
+        """입력 오류 목록(비어 있으면 정상). GUI는 오류가 있으면 조회 버튼을 끈다."""
+        errors: list[str] = []
+        if self.min_views is not None and self.min_views < 0:
+            errors.append("조회수 최소값은 0 이상이어야 합니다.")
+        if self.max_views is not None and self.max_views < 0:
+            errors.append("조회수 최대값은 0 이상이어야 합니다.")
+        if (
+            self.min_views is not None
+            and self.max_views is not None
+            and self.min_views > self.max_views
+        ):
+            errors.append("조회수 최소값이 최대값보다 큽니다.")
+        if self.start is not None and self.end is not None and self.start > self.end:
+            errors.append("공개 기간 시작일이 종료일보다 늦습니다.")
+        return errors
+
+    @property
+    def can_search(self) -> bool:
+        """조회 가능 여부: 입력 오류가 없고 프로듀서·보컬·기간 중 하나 이상 지정(결정 #1)."""
+        has_scope = bool(self.producer_ids) or bool(self.vocal_ids) or self.has_period
+        return has_scope and not self.validation_errors()
