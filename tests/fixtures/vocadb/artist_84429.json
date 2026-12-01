@@ -1,0 +1,23 @@
+{
+ "artistType": "NewType",
+ "baseVoicebank": {
+  "additionalNames": "Hatsune Miku, 初音未来, Chūyīn Wèilái, 하츠네 미쿠, 初音未來",
+  "artistType": "Vocaloid",
+  "deleted": false,
+  "id": 1,
+  "name": "初音ミク",
+  "pictureMime": "image/png",
+  "releaseDate": "2007-08-31T00:00:00Z",
+  "status": "Locked",
+  "version": 42
+ },
+ "createDate": "2020-11-05T16:07:49.7",
+ "defaultName": "初音ミク NT (Unknown)",
+ "defaultNameLanguage": "Japanese",
+ "id": 84429,
+ "name": "初音ミク NT (Unknown)",
+ "pictureMime": "image/png",
+ "releaseDate": "2020-11-27T00:00:00Z",
+ "status": "Approved",
+ "version": 12
+}

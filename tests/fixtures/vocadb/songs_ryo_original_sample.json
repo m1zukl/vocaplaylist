@@ -1,0 +1,447 @@
+{
+ "items": [
+  {
+   "artists": [
+    {
+     "artist": {
+      "additionalNames": "",
+      "artistType": "Producer",
+      "deleted": false,
+      "id": 67,
+      "name": "ryo",
+      "pictureMime": "image/jpeg",
+      "status": "Approved",
+      "version": 33
+     },
+     "categories": "Producer",
+     "effectiveRoles": "Composer",
+     "id": 3073058,
+     "isCustomName": false,
+     "isSupport": false,
+     "name": "ryo",
+     "roles": "Composer"
+    },
+    {
+     "artist": {
+      "additionalNames": "Hatsune Miku, 初音未来, Chūyīn Wèilái, 하츠네 미쿠, 初音未來",
+      "artistType": "Vocaloid",
+      "deleted": false,
+      "id": 1,
+      "name": "初音ミク",
+      "pictureMime": "image/png",
+      "releaseDate": "2007-08-31T00:00:00Z",
+      "status": "Locked",
+      "version": 42
+     },
+     "categories": "Vocalist",
+     "effectiveRoles": "Default",
+     "id": 3073059,
+     "isCustomName": false,
+     "isSupport": false,
+     "name": "初音ミク",
+     "roles": "Default"
+    },
+    {
+     "artist": {
+      "additionalNames": "",
+      "artistType": "Lyricist",
+      "deleted": false,
+      "id": 125775,
+      "name": "Project VOLTAGE",
+      "pictureMime": "image/jpeg",
+      "status": "Finished",
+      "version": 12
+     },
+     "categories": "Other",
+     "effectiveRoles": "Lyricist",
+     "id": 3073061,
+     "isCustomName": false,
+     "isSupport": false,
+     "name": "Project VOLTAGE",
+     "roles": "Lyricist"
+    },
+    {
+     "artist": {
+      "additionalNames": "Matsumura Hiroki, 松村弘基",
+      "artistType": "Producer",
+      "deleted": false,
+      "id": 2284,
+      "name": "[TEST]",
+      "pictureMime": "image/png",
+      "status": "Finished",
+      "version": 14
+     },
+     "categories": "Other",
+     "effectiveRoles": "Instrumentalist",
+     "id": 3073062,
+     "isCustomName": false,
+     "isSupport": false,
+     "name": "[TEST]",
+     "roles": "Instrumentalist"
+    },
+    {
+     "artist": {
+      "additionalNames": "Suzuki Ryuto",
+      "artistType": "OtherIndividual",
+      "deleted": false,
+      "id": 199637,
+      "name": "鈴木龍斗",
+      "status": "Finished",
+      "version": 2
+     },
+     "categories": "Other",
+     "effectiveRoles": "Other",
+     "id": 3073063,
+     "isCustomName": false,
+     "isSupport": false,
+     "name": "鈴木龍斗",
+     "roles": "Other"
+    },
+    {
+     "artist": {
+      "additionalNames": "Machigerita, キャンディボウイ, CANDYBOY, CUBE lab., マチゲリータP, NILADMIRARI",
+      "artistType": "Producer",
+      "deleted": false,
+      "id": 101,
+      "name": "マチゲリータ",
+      "pictureMime": "image/jpeg",
+      "status": "Approved",
+      "version": 36
+     },
+     "categories": "Other",
+     "effectiveRoles": "Other",
+     "id": 3073064,
+     "isCustomName": false,
+     "isSupport": false,
+     "name": "マチゲリータ",
+     "roles": "Other"
+    }
+   ],
+   "artistString": "ryo feat. 初音ミク",
+   "createDate": "2026-10-23T16:22:56.637",
+   "defaultName": "1996",
+   "defaultNameLanguage": "English",
+   "favoritedTimes": 12,
+   "id": 1050475,
+   "lengthSeconds": 254,
+   "name": "1996",
+   "publishDate": "2026-10-23T00:00:00Z",
+   "pvs": [
+    {
+     "author": "ryo (supercell)",
+     "description": "ryoと申します。\n1996年に忘れ物をしたので、取りにきました。\nよろしくお願いします。\n\nMusic：ryo (supercell)\nLyrics：ryo (supercell) / Project VOLTAGE\n\nポケモン feat. 初音ミク Project VOLTAGE High↑\nhttps://www.project-voltage.jp/\nhttps://x.com/PokeMikuVOLTAGE\n\nStreaming & Download(10/24 0:00～)：https://n0.com/a/zk1dqcxcd79n\nInst：https://www.project-voltage.jp/music.html#high_mv09\n\n©2026 Pokémon. ©1995-2026 Nintendo/Creatures Inc./GAME FREAK inc.\n©Crypton Future Media, INC.\n\n-----\n｢1996｣\n\nLyrics, Music & Arrangement: ryo (supercell)\nVocals: 初音ミク\nGuitars：松村弘基\nProgramming & All Instruments: ryo (supercell)\nMixed & Mastered by ryo (supercell)\nRecording Engineer：鈴木龍斗\nRecorded at STUDIO Dede\nMVストーリー原案：ryo (supercell）、マチゲリータ\nSpecial Thanks: クリプトン・フューチャー・メディア 音声チーム、マチゲリータ",
+     "disabled": false,
+     "id": 1593831,
+     "length": 254,
+     "name": "初音ミク　が　オリジナル曲を歌ってくれたよ「1996」",
+     "publishDate": "2026-10-23T00:00:00",
+     "pvId": "It-5v1kgaak",
+     "service": "Youtube",
+     "pvType": "Original",
+     "thumbUrl": "https://i.ytimg.com/vi/It-5v1kgaak/default.jpg",
+     "url": "https://youtu.be/It-5v1kgaak"
+    },
+    {
+     "author": "ryo",
+     "description": "ryoと申します。1996年に忘れ物をしたので、取りにきました。よろしくお願いします。Music：ryo (supercell)Lyrics：ryo (supercell) / Project VOLTAGEポケモン feat. 初音ミク Project VOLTAGE High↑https://www.project-voltage.jp/https://x.com/PokeMikuVOLTAGEStreaming &amp; Download(10/24 0:00～)：https://n0.com/a/zk1dqcxcd79nInst：https://www.project-voltage.jp/music.html#high_mv09©2026 Pokémon. ©1995-2026 Nintendo/Creatures Inc./GAME FREAK inc.©Crypton Future Media, INC.",
+     "disabled": false,
+     "id": 1593848,
+     "length": 253,
+     "name": "初音ミク　が　オリジナル曲を歌ってくれたよ「1996」",
+     "publishDate": "2026-10-23T00:00:00",
+     "pvId": "sm46932337",
+     "service": "NicoNicoDouga",
+     "pvType": "Original",
+     "thumbUrl": "https://nicovideo.cdn.nimg.jp/thumbnails/46932337/46932337.10417316",
+     "url": "http://www.nicovideo.jp/watch/sm46932337"
+    },
+    {
+     "author": "Release - Topic",
+     "description": "Provided to YouTube by CRYPTON FUTURE MEDIA, INC\n\n1996 (feat. 初音ミク) · ryo (supercell) · 初音ミク\n\n1996\n\n℗ 2026 Pokémon/Nintendo/Creatures/GAME FREAK./Crypton Future Media, INC.\n\nReleased on: 2026-10-24\n\nProgrammer: ryo (supercell)\nGuitar: 松村弘基\nMixing Engineer: ryo (supercell)\nMastering Engineer: ryo (supercell)\nEngineer: 鈴木龍斗\nComposer: ryo (supercell)\nArranger: ryo (supercell)\nLyricist: ryo (supercell)\n\nAuto-generated by YouTube.",
+     "disabled": false,
+     "id": 1594374,
+     "length": 239,
+     "name": "1996 (feat. 初音ミク)",
+     "publishDate": "2026-10-23T00:00:00",
+     "pvId": "zkXOtmlWU_8",
+     "service": "Youtube",
+     "pvType": "Original",
+     "thumbUrl": "https://i.ytimg.com/vi/zkXOtmlWU_8/default.jpg",
+     "url": "https://youtu.be/zkXOtmlWU_8"
+    }
+   ],
+   "pvServices": "NicoNicoDouga, Youtube",
+   "ratingScore": 94,
+   "songType": "Original",
+   "status": "Finished",
+   "version": 6
+  },
+  {
+   "artists": [
+    {
+     "artist": {
+      "additionalNames": "",
+      "artistType": "Producer",
+      "deleted": false,
+      "id": 67,
+      "name": "ryo",
+      "pictureMime": "image/jpeg",
+      "status": "Approved",
+      "version": 33
+     },
+     "categories": "Producer",
+     "effectiveRoles": "Arranger, Composer, Lyricist",
+     "id": 3073539,
+     "isCustomName": false,
+     "isSupport": false,
+     "name": "ryo",
+     "roles": "Arranger, Composer, Lyricist"
+    },
+    {
+     "artist": {
+      "additionalNames": "",
+      "artistType": "OtherVocalist",
+      "deleted": false,
+      "id": 189333,
+      "name": "Tia",
+      "pictureMime": "image/png",
+      "status": "Finished",
+      "version": 2
+     },
+     "categories": "Vocalist",
+     "effectiveRoles": "Default",
+     "id": 3073754,
+     "isCustomName": false,
+     "isSupport": false,
+     "name": "Tia",
+     "roles": "Default"
+    }
+   ],
+   "artistString": "ryo feat. Tia",
+   "createDate": "2026-10-23T20:53:08.18",
+   "defaultName": "Deal with the devil",
+   "defaultNameLanguage": "English",
+   "favoritedTimes": 0,
+   "id": 1050613,
+   "lengthSeconds": 283,
+   "name": "Deal with the devil",
+   "publishDate": "2017-08-23T00:00:00Z",
+   "pvs": [
+    {
+     "author": "Tia - Topic",
+     "description": "Provided to YouTube by avex trax\n\nDeal with the devil · Tia\n\nDeal with the devil\n\n℗ AVEX PICTURES INC./（株）インクストゥエンター\n\nReleased on: 2017-08-23\n\nComposer: ryo(supercell)\nLyricist: ryo(supercell)\n\nAuto-generated by YouTube.",
+     "disabled": false,
+     "id": 1594039,
+     "length": 283,
+     "name": "Deal with the devil",
+     "publishDate": "2018-07-07T00:00:00",
+     "pvId": "pJ-MywdW98o",
+     "service": "Youtube",
+     "pvType": "Original",
+     "thumbUrl": "https://i.ytimg.com/vi/pJ-MywdW98o/default.jpg",
+     "url": "https://youtu.be/pJ-MywdW98o"
+    }
+   ],
+   "pvServices": "Youtube",
+   "ratingScore": 2,
+   "songType": "Original",
+   "status": "Finished",
+   "version": 4
+  },
+  {
+   "artists": [
+    {
+     "artist": {
+      "additionalNames": "",
+      "artistType": "Producer",
+      "deleted": false,
+      "id": 67,
+      "name": "ryo",
+      "pictureMime": "image/jpeg",
+      "status": "Approved",
+      "version": 33
+     },
+     "categories": "Producer",
+     "effectiveRoles": "Arranger, Composer, Lyricist",
+     "id": 278531,
+     "isCustomName": false,
+     "isSupport": false,
+     "name": "ryo",
+     "roles": "Arranger, Composer, Lyricist"
+    },
+    {
+     "artist": {
+      "additionalNames": "Yuu, Yu",
+      "artistType": "Illustrator",
+      "deleted": false,
+      "id": 18864,
+      "name": "優",
+      "pictureMime": "image/jpeg",
+      "status": "Finished",
+      "version": 6
+     },
+     "categories": "Illustrator",
+     "effectiveRoles": "Illustrator",
+     "id": 295203,
+     "isCustomName": false,
+     "isSupport": false,
+     "name": "優",
+     "roles": "Illustrator"
+    },
+    {
+     "categories": "Animator",
+     "effectiveRoles": "Animator",
+     "id": 295204,
+     "isCustomName": true,
+     "isSupport": false,
+     "name": "ナック",
+     "roles": "Animator"
+    },
+    {
+     "artist": {
+      "additionalNames": "WADATAKEAKI, Wada Takeaki, くらげP, KurageP, electripper, 와다 타케아키, 쿠라게P",
+      "artistType": "Producer",
+      "deleted": false,
+      "id": 1226,
+      "name": "和田たけあき",
+      "pictureMime": "image/jpeg",
+      "status": "Approved",
+      "version": 30
+     },
+     "categories": "Other",
+     "effectiveRoles": "Instrumentalist",
+     "id": 295877,
+     "isCustomName": false,
+     "isSupport": false,
+     "name": "和田たけあき",
+     "roles": "Instrumentalist"
+    },
+    {
+     "artist": {
+      "additionalNames": "Matsumura Hiroki, 松村弘基",
+      "artistType": "Producer",
+      "deleted": false,
+      "id": 2284,
+      "name": "[TEST]",
+      "pictureMime": "image/png",
+      "status": "Finished",
+      "version": 14
+     },
+     "categories": "Other",
+     "effectiveRoles": "Instrumentalist",
+     "id": 295878,
+     "isCustomName": false,
+     "isSupport": false,
+     "name": "[TEST]",
+     "roles": "Instrumentalist"
+    },
+    {
+     "artist": {
+      "additionalNames": "Hatsune Miku V3 (Solid)",
+      "artistType": "Vocaloid",
+      "deleted": false,
+      "id": 11834,
+      "name": "初音ミク V3 (Solid)",
+      "pictureMime": "image/png",
+      "releaseDate": "2013-09-26T00:00:00Z",
+      "status": "Finished",
+      "version": 18
+     },
+     "categories": "Vocalist",
+     "effectiveRoles": "Default",
+     "id": 296304,
+     "isCustomName": false,
+     "isSupport": false,
+     "name": "初音ミク V3 (Solid)",
+     "roles": "Default"
+    },
+    {
+     "artist": {
+      "additionalNames": "Hatsune Miku V3 (English), 初音ミク英語版, Hatsune Miku Eigo-ban",
+      "artistType": "Vocaloid",
+      "deleted": false,
+      "id": 958,
+      "name": "初音ミク V3 (English)",
+      "pictureMime": "image/png",
+      "releaseDate": "2013-08-31T00:00:00Z",
+      "status": "Approved",
+      "version": 34
+     },
+     "categories": "Vocalist",
+     "effectiveRoles": "Default",
+     "id": 296305,
+     "isCustomName": false,
+     "isSupport": true,
+     "name": "初音ミク V3 (English)",
+     "roles": "Default"
+    },
+    {
+     "artist": {
+      "additionalNames": "Hatsune Miku V3 (Original)",
+      "artistType": "Vocaloid",
+      "deleted": false,
+      "id": 15490,
+      "name": "初音ミク V3 (Original)",
+      "pictureMime": "image/png",
+      "releaseDate": "2013-09-26T00:00:00Z",
+      "status": "Approved",
+      "version": 13
+     },
+     "categories": "Vocalist",
+     "effectiveRoles": "Default",
+     "id": 1469413,
+     "isCustomName": false,
+     "isSupport": false,
+     "name": "初音ミク V3 (Original)",
+     "roles": "Default"
+    }
+   ],
+   "artistString": "ryo feat. 初音ミク V3 (Solid), 初音ミク V3 (Original)",
+   "createDate": "2016-03-24T19:34:17",
+   "defaultName": "罪の名前",
+   "defaultNameLanguage": "Japanese",
+   "favoritedTimes": 70,
+   "id": 121112,
+   "lengthSeconds": 380,
+   "name": "罪の名前",
+   "publishDate": "2016-06-10T00:00:00Z",
+   "pvs": [
+    {
+     "author": "ryo",
+     "description": "mylist/3291521 音楽　ryo(supercell) イラスト　優さん 動画エンコード　ナックさん Inst : http://www.supercell.sc/music016/TsumiNoNamae_Inst/TsumiNoNamae_Inst.zip Minus1 : http://www.supercell.sc/music016/TsumiNoNamae_Minus1/TsumiNoNamae_Minus1.zip AllVoxStem : http://www.supercell.sc/music016/TsumiNoNamae_AllVoxStem/TsumiNoNamae_AllVoxStem.zip あとがき　http://www.supercell.sc/music016/atogaki.zipお知らせ　http://www.supercell.sc/index.html ただいま帰宅。そしてあっという間に５０万再生ありがとうございます！なんか動画を投稿すると皆のコメントで一喜一憂してしまうんですが、昔、将来はそういうのも慣れるんだろうなあと。そんな風に思ってたんですが、やっぱり慣れません。そして感謝してもしきれない、聴いてくれるあなたに感謝です。",
+     "disabled": false,
+     "id": 184529,
+     "length": 388,
+     "name": "【初音ミク】 罪の名前",
+     "publishDate": "2016-06-10T00:00:00",
+     "pvId": "sm29021785",
+     "service": "NicoNicoDouga",
+     "pvType": "Original",
+     "thumbUrl": "https://nicovideo.cdn.nimg.jp/thumbnails/29021785/29021785",
+     "url": "http://www.nicovideo.jp/watch/sm29021785"
+    },
+    {
+     "author": "ryo (supercell)",
+     "description": "音楽　ryo(supercell)\nイラスト　優さん\n動画エンコード　ナックさん\nInst : http://www.supercell.sc/music016/TsumiNoNamae_Inst/TsumiNoNamae_Inst.zip\nMinus1 : http://www.supercell.sc/music016/TsumiNoNamae_Minus1/TsumiNoNamae_Minus1.zip\nAllVoxStem : http://www.supercell.sc/music016/TsumiNoNamae_AllVoxStem/TsumiNoNamae_AllVoxStem.zip\n\nお知らせ　http://www.supercell.sc/index.html",
+     "disabled": false,
+     "id": 184537,
+     "length": 388,
+     "name": "【初音ミク】 罪の名前",
+     "publishDate": "2016-06-10T00:00:00",
+     "pvId": "kWJ4z-I25LU",
+     "service": "Youtube",
+     "pvType": "Original",
+     "thumbUrl": "https://i.ytimg.com/vi/kWJ4z-I25LU/default.jpg",
+     "url": "https://youtu.be/kWJ4z-I25LU"
+    }
+   ],
+   "pvServices": "NicoNicoDouga, Youtube",
+   "ratingScore": 432,
+   "songType": "Original",
+   "status": "Approved",
+   "version": 28
+  }
+ ],
+ "term": "",
+ "totalCount": 33
+}

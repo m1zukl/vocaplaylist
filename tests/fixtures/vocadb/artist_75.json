@@ -1,0 +1,23 @@
+{
+ "artistType": "Vocaloid",
+ "baseVoicebank": {
+  "additionalNames": "Hatsune Miku Append (Unknown)",
+  "artistType": "Vocaloid",
+  "deleted": false,
+  "id": 343,
+  "name": "初音ミク Append (Unknown)",
+  "pictureMime": "image/png",
+  "releaseDate": "2010-04-30T00:00:00Z",
+  "status": "Locked",
+  "version": 21
+ },
+ "createDate": "2011-10-04T13:51:04",
+ "defaultName": "初音ミク Append (Dark)",
+ "defaultNameLanguage": "Japanese",
+ "id": 75,
+ "name": "初音ミク Append (Dark)",
+ "pictureMime": "image/png",
+ "releaseDate": "2010-04-30T00:00:00Z",
+ "status": "Locked",
+ "version": 23
+}

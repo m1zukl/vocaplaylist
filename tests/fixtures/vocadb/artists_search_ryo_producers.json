@@ -1,0 +1,59 @@
+{
+ "items": [
+  {
+   "artistType": "Producer",
+   "createDate": "2011-09-29T15:07:19",
+   "defaultName": "ryo",
+   "defaultNameLanguage": "Romaji",
+   "id": 67,
+   "name": "ryo",
+   "pictureMime": "image/jpeg",
+   "status": "Approved",
+   "version": 33
+  },
+  {
+   "artistType": "Producer",
+   "createDate": "2021-06-23T18:20:51.317",
+   "defaultName": "涼",
+   "defaultNameLanguage": "Japanese",
+   "id": 91955,
+   "name": "涼",
+   "pictureMime": "image/jpeg",
+   "status": "Finished",
+   "version": 14
+  },
+  {
+   "artistType": "Producer",
+   "createDate": "2017-12-27T16:44:40",
+   "defaultName": "トパーズP",
+   "defaultNameLanguage": "Japanese",
+   "id": 63450,
+   "name": "トパーズP",
+   "status": "Finished",
+   "version": 7
+  },
+  {
+   "artistType": "Producer",
+   "createDate": "2021-01-12T09:38:11.727",
+   "defaultName": "るしおら",
+   "defaultNameLanguage": "Japanese",
+   "id": 86469,
+   "name": "るしおら",
+   "pictureMime": "image/jpeg",
+   "status": "Finished",
+   "version": 3
+  },
+  {
+   "artistType": "Producer",
+   "createDate": "2022-01-02T00:37:54.157",
+   "defaultName": "ryoP",
+   "defaultNameLanguage": "Romaji",
+   "id": 98067,
+   "name": "ryoP",
+   "status": "Finished",
+   "version": 2
+  }
+ ],
+ "term": "ryo",
+ "totalCount": 23
+}
