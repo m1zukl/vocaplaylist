@@ -33,7 +33,7 @@ VocaDB에서 조건(프로듀서, 보컬, 공개 기간, 조회수)에 맞는 **
 ### 3.2 필터
 - **프로듀서 그룹**: VocaDB 아티스트 검색 자동완성으로 여러 명 추가/삭제(칩 형태). 그룹 내 결합 방식 OR/AND 라디오 버튼.
   - 자동완성 후보는 프로듀서 계열 아티스트 유형만 표시: **Producer, Circle, OtherGroup, Band** (정확한 artistType enum 표기는 Swagger 확인). *(결정 #2)*
-  - 매칭 기준: 곡의 아티스트 목록에서 해당 아티스트 ID가 프로듀서 역할(categories에 Producer 포함)로 참여한 경우.
+  - 매칭 기준: 곡의 아티스트 목록에서 해당 아티스트 ID가 프로듀서 계열 역할로 참여한 경우. 즉 **`categories ∩ {Producer, Circle, Band} ≠ ∅`**. 실제 응답에서 supercell(OtherGroup) 같은 서클·그룹은 곡 크레딧의 categories가 `Producer`가 아니라 `Circle`로 나오므로 이렇게 넓힌다. 자동완성 후보 유형(Producer, Circle, OtherGroup, Band)은 그대로 둔다. *(결정 #13)*
   - **서포트(`isSupport == true`)로 참여한 항목은 매칭에서 제외**한다. *(결정 #4)*
   - 프로듀서명 표시는 곡별 크레딧 표기가 아니라 **연결된 아티스트의 `lang=Default` 이름**을 사용한다. *(결정 #10)*
 - **보컬 그룹**: 보이스뱅크 아티스트를 자동완성으로 여러 개 추가. 그룹 내 OR/AND 선택.
@@ -50,7 +50,7 @@ VocaDB에서 조건(프로듀서, 보컬, 공개 기간, 조회수)에 맞는 **
     - 곡 응답의 아티스트 항목에는 곡별 크레딧 표기(커스텀 이름)가 들어 있을 수 있다. 보컬 표시에는 크레딧 표기를 쓰지 말고, **연결된 아티스트 ID로 아래 순서에 따라 공식 이름을 결정**한다.
     - 공식 이름 결정 순서:
       1. **공식 이름 오버라이드 파일**(`data/voicebank_names.json`: VocaDB 아티스트 ID → 공식 이름)에 있으면 그 값. 프로그램에 기본 파일을 동봉하고, 사용자가 `%APPDATA%\VocaPlaylist\voicebank_names.json`에 같은 형식으로 작성하면 동봉 파일보다 우선 적용한다. 동봉 파일에는 VocaDB 기본명이 공식 이름과 다르다고 **확인된 항목만** 넣는다(추측으로 채우지 말 것). 동봉 파일은 **초기에 빈 객체 `{}`**로 시작하고, 근거가 확인된 항목만 추가한다. *(결정 #9)*
-      2. 없으면 VocaDB의 **원어 기본명**(`defaultName`, 엔트리의 `defaultNameLanguage` 언어로 된 이름). 사전 조사에서 `/api/artists?query=Hatsune Miku&fields=Names&lang=Default` 응답이 `defaultName: "初音ミク"`, `defaultNameLanguage: "Japanese"`였고, `names` 배열에는 `"하츠네 미쿠"`, `"初音未来"` 같은 비공식 표기가 `language: "Unspecified"`로 섞여 있었다. 이 관찰은 구현 시 실제 응답으로 다시 확인한다.
+      2. 없으면 VocaDB의 **원어 기본명**(`defaultName`, 엔트리의 `defaultNameLanguage` 언어로 된 이름). 단, 이름 끝이 **정확히 ` (Unknown)`**(공백 + `(Unknown)`)이면 그 부분만 떼고 표시한다(예: `初音ミク NT (Unknown)` → `初音ミク NT`). `(Unknown)`은 제품명이 아니라 "세부 음원 미지정"을 뜻하는 VocaDB 내부 표기이기 때문이다. `(Original)`, `(Solid)`, `(English)` 등 음원명 괄호는 유지한다. 오버라이드 파일 값(1번)에는 이 처리를 적용하지 않는다. 다른 괄호 표기는 조사·보고 후 별도 결정 전까지 처리하지 않는다. *(결정 #14)* 사전 조사에서 `/api/artists?query=Hatsune Miku&fields=Names&lang=Default` 응답이 `defaultName: "初音ミク"`, `defaultNameLanguage: "Japanese"`였고, `names` 배열에는 `"하츠네 미쿠"`, `"初音未来"` 같은 비공식 표기가 `language: "Unspecified"`로 섞여 있었다. 이 관찰은 구현 시 실제 응답으로 다시 확인한다.
       3. `names` 배열의 `Unspecified` 항목, 그리고 사용자 로케일 기반 번역명은 표시용으로 사용하지 않는다.
     - 곡 응답에서 아티스트의 `defaultName`을 바로 얻을 수 없으면, 결과에 등장한 보컬 아티스트 ID를 모아 아티스트 API로 일괄 조회하고 캐시(메모리 + SQLite)한다.
     - 자동완성 검색은 사용자가 일본어·로마자·영어·한국어 등 어떤 표기로 입력해도 VocaDB 검색에 위임해 찾을 수 있게 한다. 다만 후보 목록에는 공식 이름으로 표시한다.
@@ -165,8 +165,11 @@ README.md                # 설치, Google Cloud OAuth 클라이언트 준비 절
 - pytest. 실제 API 호출 없이 동작하도록 VocaDB는 respx(httpx mock), YouTube는 클라이언트 래퍼 mock으로 테스트.
 - 필수 테스트:
   - 보컬 공식 이름 결정 순서(사용자 오버라이드 > 동봉 오버라이드 > defaultName), Unspecified 이름·곡별 크레딧 표기 미사용
+  - 기본명 끝의 정확히 ` (Unknown)`만 제거(`初音ミク NT (Unknown)` → `初音ミク NT`), `(Original)`/`(Solid)`/`(English)` 등 음원명 유지, 중간 위치·공백 없는 `(Unknown)`·대소문자 다른 표기는 미제거, 오버라이드 값에는 미적용 *(결정 #14)*
   - 표시 이름과 무관한 ID 기반 필터링
   - 그룹 AND/OR 매칭(하위 보이스뱅크 집합 포함/미포함, 파생 보이스뱅크 직접 선택), 프로듀서/보컬 역할 구분
+  - 프로듀서 그룹 매칭이 categories `Producer`·`Circle`·`Band` 중 하나라도 있으면 성립하고(서클 크레딧 supercell 사례), 그 외 categories(Other, Vocalist 등)만인 참여는 불성립 *(결정 #13)*
+  - 서포트(`isSupport`) 참여는 프로듀서·보컬 모두 매칭에서 제외 *(결정 #4)*
   - songType 필터, 기간 경계(포함), 공개일 없음 처리
   - PV 선택 규칙, 결과 내 영상 ID 중복 처리
   - 조회수 최소/최대(빈 값, 경계값, 조회수 비공개)
@@ -210,3 +213,5 @@ README.md                # 설치, Google Cloud OAuth 클라이언트 준비 절
 10. 프로듀서명 표시는 연결된 아티스트의 `lang=Default` 이름(곡별 크레딧 표기 미사용). — 3.2
 11. 기간 비교는 `publishDate`의 날짜 부분만 사용(시간대 변환 없음). — 3.2
 12. Python 3.12 목표, 3.13 호환. — 4
+13. 프로듀서 그룹 매칭 조건을 `categories ∩ {Producer, Circle, Band} ≠ ∅`로 확장(자동완성 유형은 유지). — 3.2, 6
+14. 보컬 표시 시 VocaDB 기본명 끝의 정확히 ` (Unknown)`만 제거, 음원명 괄호는 유지. 다른 괄호 표기는 조사 보고 후 결정. — 3.2, 6
