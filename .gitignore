@@ -229,3 +229,6 @@ token.json
 *.db-journal
 *.db-wal
 *.db-shm
+
+# PyInstaller spec는 packaging/ 아래 것만 커밋 (결정 #7)
+!packaging/*.spec
