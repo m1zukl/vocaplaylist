@@ -221,3 +221,11 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# ---- VocaPlaylist: 인증 정보 / 로컬 데이터 (절대 커밋 금지) ----
+client_secret*.json
+token.json
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
