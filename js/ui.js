@@ -1,6 +1,6 @@
-// 대국 화면. 1단계에서는 도리 자리도 사람이 직접 둔다.
+// 대국 화면. 내 차례에는 터치를 받고, 도리 차례에는 AI에게 묻고, 판이 끝나면 공부를 시킨다.
 (function () {
-  const { CONFIG, Rules } = Dori;
+  const { CONFIG, Rules, AI, Learn } = Dori;
   const { BLACK } = Rules;
   const SIZE = CONFIG.rules.size;
   const $ = (id) => document.getElementById(id);
@@ -10,6 +10,10 @@
   let preview = null; // 한 번 눌러 미리보기 중인 칸
   const tally = { me: 0, dori: 0, draw: 0 };
   const cells = [];
+  // 도리의 기억. 아직 저장하지 않으므로 페이지를 닫으면 사라진다(5단계에서 저장).
+  const brain = Learn.createBrain(CONFIG.rules);
+  let studying = false;
+  let studyNote = '';
 
   function buildBoard() {
     $('board').style.setProperty('--n', SIZE);
@@ -49,23 +53,55 @@
     cells[r * SIZE + c].focus();
   }
 
+  const isTurn = (player) => game.status === 'playing' && Rules.playerOf(game, game.turn) === player;
+
   function tap(cell) {
-    if (!Rules.canPlay(game, cell)) return;
+    if (!isTurn('me') || !Rules.canPlay(game, cell)) return;
     if (preview !== cell) {
       preview = cell;
+      render();
     } else {
-      preview = null;
-      Rules.play(game, cell);
-      if (game.status === 'won') tally[Rules.playerOf(game, game.winner)]++;
-      if (game.status === 'draw') tally.draw++;
+      place(cell);
     }
+  }
+
+  function place(cell) {
+    preview = null;
+    Rules.play(game, cell);
+    if (game.status === 'playing') {
+      render();
+      if (isTurn('dori')) setTimeout(doriMove, CONFIG.thinkMs);
+    } else {
+      tally[game.status === 'draw' ? 'draw' : Rules.playerOf(game, game.winner)]++;
+      study();
+    }
+  }
+
+  const doriMove = () => place(AI.chooseMove(brain.weights, game.board, game.rules, game.turn));
+
+  // 공부가 끝나야 다음 판을 시작할 수 있다. 그동안에도 화면은 멈추지 않는다.
+  async function study() {
+    studying = true;
+    render();
+    // 2단계 확인용: 상대가 5개를 완성할 칸에 도리가 매긴 점수
+    const block = AI.shapeIndex(CONFIG.rules, 1, CONFIG.rules.winLength, 0);
+    try {
+      const { before, after } = await Learn.study(brain, Learn.toRecord(game), CONFIG.learn);
+      studyNote = `확인용: 내가 5개를 완성할 칸의 점수 ${before[block].toFixed(2)} → ${after[block].toFixed(2)}`;
+    } catch (error) {
+      console.error(error);
+      studyNote = '이번 판은 공부하지 못했어요. 점수는 그대로예요.';
+    }
+    studying = false;
     render();
   }
 
   function nextGame() {
+    if (studying) return;
     game = Rules.createGame(CONFIG.rules, Rules.otherPlayer(game.first));
     preview = null;
     render();
+    if (isTurn('dori')) setTimeout(doriMove, CONFIG.thinkMs);
   }
 
   const colorName = (color) => (color === BLACK ? 'black' : 'white');
@@ -98,10 +134,15 @@
     const over = game.status !== 'playing';
     const who = NAME[Rules.playerOf(game, game.status === 'won' ? game.winner : game.turn)];
     $('title').textContent = game.status === 'won' ? `${who} 승리!` : over ? '무승부' : `${who} 차례`;
-    $('hint').textContent = over ? `${game.moves.length}수 만에 끝났어요. 다음 판은 선공이 바뀌어요.`
+    $('hint').textContent = over ? studying ? '도리가 이번 판을 공부하고 있어요.'
+      : `공부 끝! 다음 판은 ${NAME[Rules.otherPlayer(game.first)]}부터 둬요.`
+      : isTurn('dori') ? '도리가 생각하고 있어요.'
       : preview !== null ? '같은 칸을 한 번 더 누르면 놓아요.'
       : '놓을 칸을 눌러 보세요.';
     $('next').hidden = !over;
+    $('next').disabled = studying;
+    $('next').textContent = studying ? '공부 중…' : '다음 판';
+    $('note').textContent = [`도리가 배운 판 ${brain.games.length}판`, studyNote].filter(Boolean).join(' · ');
   }
 
   buildBoard();

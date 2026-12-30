@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>도리와 오목</title>
-<meta name="claude:search" content="A 9 by 9 five-in-a-row (omok, gomoku) board game for phones, in Korean. Tap a cell to preview a stone, tap again to place it. This early build is for two people sharing one screen. Bright persimmon-orange page with a pale wooden board.">
+<meta name="claude:search" content="A 9 by 9 five-in-a-row (omok, gomoku) board game for phones, in Korean. Tap a cell to preview a stone, tap again to place it. The opponent, Dori, starts knowing nothing and learns only from the games played against it. Bright persimmon-orange page with a pale wooden board.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -26,11 +26,14 @@
   </div>
   <footer>
     <button id="next" type="button" hidden>다음 판</button>
-    <p class="stage">1단계 확인용이라 도리 자리도 직접 둬요. 기록은 아직 저장되지 않아요.</p>
+    <p class="stage" id="note"></p>
+    <p class="stage">아직 저장 기능이 없어서 페이지를 닫으면 배운 것이 사라져요.</p>
   </footer>
 </main>
 <script src="js/config.js"></script>
 <script src="js/rules.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/learn.js"></script>
 <script src="js/ui.js"></script>
 </body>
 </html>
