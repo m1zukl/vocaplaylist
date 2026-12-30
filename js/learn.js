@@ -40,22 +40,31 @@
       return steps.map((s) => ({ ...s, weight: settings.drawWeight / steps.length, kind: 'draw' }));
     }
 
+    // 끝에서부터 거꾸로 센 이긴 쪽과 진 쪽의 수. lost[i] 바로 다음 수가 wins[i]다.
+    const wins = steps.filter((s) => s.color === game.winner).reverse();
+    const lost = steps.filter((s) => s.color !== game.winner).reverse();
+
     // 이긴 쪽의 수는 모두 올린다
-    const samples = steps.filter((s) => s.color === game.winner)
-      .map((s) => ({ ...s, weight: settings.winWeight, kind: 'win' }));
+    const samples = wins.map((s) => ({ ...s, weight: settings.winWeight, kind: 'win' }));
+
+    // 진 쪽이 마지막 차례일 때 상대가 5개를 완성할 칸이 이미 둘 이상이었다면,
+    // 그 차례에는 무엇을 둬도 졌다. 마지막 수를 탓하지 않고 책임을 그 앞 차례로 넘긴다.
+    const late = lost.length > 0
+      && AI.winningCells(lost[0].board, record.rules, game.winner).length > 1 ? 1 : 0;
 
     // 진 쪽의 마지막 몇 수는 내린다. 끝에 가까울수록 세게.
-    const lost = steps.filter((s) => s.color !== game.winner).reverse();
     settings.loseWeights.forEach((w, i) => {
-      if (lost[i]) samples.push({ ...lost[i], weight: -w, kind: 'lose' });
+      if (lost[i] && i >= late) samples.push({ ...lost[i], weight: -w, kind: 'lose' });
     });
 
     // 상대가 5목을 완성한 칸 = 진 쪽이 직전 차례에 뒀어야 할 칸.
-    // 결과를 보고 거꾸로 알아낸 것이지, '막아라'라는 규칙을 넣은 것이 아니다.
-    if (lost[0]) {
-      const winningCell = record.moves[record.moves.length - 1];
-      samples.push({ ...lost[0], cell: winningCell, weight: settings.missedWeight, kind: 'missed' });
-    }
+    // 같은 생각을 판 앞쪽으로도 넓힌다: 이긴 쪽이 차지해 간 칸들은 진 쪽이 바로 전에 뺏을 수 있던 칸이다.
+    // 앞으로 갈수록 승부와의 관계가 흐려지므로 세기를 줄인다.
+    // 결과를 보고 거꾸로 알아낸 것이지, '막아라'나 '3을 조심해라'라는 규칙을 넣은 것이 아니다.
+    lost.forEach((s, i) => {
+      const weight = settings.missedWeight * settings.missedDecay ** Math.max(0, i - late);
+      if (weight >= settings.missedMin) samples.push({ ...s, cell: wins[i].cell, weight, kind: 'missed' });
+    });
     return samples;
   }
 

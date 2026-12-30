@@ -41,7 +41,7 @@
     $('learned').innerHTML = html;
   }
 
-  // 작은 판. pick: 도리가 고른 칸(빨간 테두리), answers: 상대의 5목 자리(점선)
+  // 작은 판. pick: 도리가 고른 칸(빨간 테두리), 점선: 상대가 그다음에 실제로 둔 칸
   function miniBoard(m, pick, label) {
     const n = m.size;
     const spot = (cell) => `cx="${cell % n + .5}" cy="${Math.floor(cell / n) + .5}"`;
@@ -51,24 +51,26 @@
     return `<svg class="mini" viewBox="0 0 ${n} ${n}" role="img" aria-label="${label}"><path d="${d}"/>` +
       m.board.map((s, i) => (s ? `<circle class="${dye(s)}" ${spot(i)} r=".42"/>` : '')).join('') +
       `<circle class="${dye(m.color)}" ${spot(pick)} r=".42"/>` +
-      m.answers.map((i) => `<circle class="five" ${spot(i)} r=".3"${i === pick ? ' style="stroke:var(--accent)"' : ''}/>`).join('') +
+      (m.next === pick ? '' : `<circle class="five" ${spot(m.next)} r=".3"/>`) +
       `<circle class="pick" ${spot(pick)} r=".43"/></svg>`;
   }
 
   const place = (cell, n) => `${Math.floor(cell / n) + 1}행 ${cell % n + 1}열`;
 
   function verdict(m) {
-    const scores = `지금 고른 칸은 ${num(m.nowScore)}점, 막을 칸은 ${num(m.answerScore)}점이야.`;
-    if (m.status === 'wrong') return ['아직 못 배웠어.', `다시 풀어도 막을 칸을 안 골라. ${scores}`];
-    if (m.status === 'guess') {
-      return ['아직 못 배웠어.', `점수가 똑같은 칸이 ${m.choices}개라 찍어야 해. 위에는 그중 하나를 그렸어.`];
+    switch (m.status) {
+      case 'wrong':
+        return ['아직 못 배웠어.', `다시 풀어도 못 버티는 칸을 골라. 그 칸은 ${num(m.nowScore)}점인데, 버틸 수 있는 칸은 가장 높아도 ${num(m.safeScore)}점이야.`];
+      case 'guess':
+        return ['아직 못 배웠어.', `점수가 똑같은 칸이 ${m.choices}개라 찍어야 해. 위에는 그중 하나를 그렸어.`];
+      case 'learned':
+        return ['이제 버틸 수 있어!', '지금 고른 칸이면 네가 바로 이기지도, 5목 자리를 한꺼번에 두 곳 만들지도 못해. 그 뒤까지 이긴다는 뜻은 아니야.'];
+      default:
+        return ['어디서 틀렸는지 못 찾았어.', '한 수씩 되짚어 봤는데, 딱 이 수 때문에 졌다고 할 차례가 없었어. 그래서 마지막 차례를 그렸어.'];
     }
-    if (m.late) {
-      return [m.answers.includes(m.then) ? '그때도 막았지만, 이미 늦었어.' : '이제 막으러는 가는데, 이미 늦었어.',
-        `네가 5개를 완성할 칸이 ${m.answers.length}곳이라 하나를 막아도 져. 그 전에 어떻게 해야 했는지는 이 기록만으로는 몰라.`];
-    }
-    return ['이제 막을 수 있어!', '같은 장면이 나오면 점선 칸을 막을 거야.'];
   }
+
+  const turnName = (n) => (n === 0 ? '내 마지막 차례야' : `내 마지막 차례보다 ${n}차례 앞이야`);
 
   function renderMistakes(brain) {
     const lost = Practice.lostGames(brain);
@@ -80,7 +82,7 @@
     page = Math.min(page, lost.length - 1);
     const m = Practice.reviewMistake(brain, lost[page]);
     const [head, detail] = verdict(m);
-    html += `<p>${m.number}번째 판, 내 마지막 차례야. 점선은 네가 5개를 완성할 수 있던 칸이고, 빨간 테두리는 내가 고른 칸이야.</p>
+    html += `<p>${m.number}번째 판, ${turnName(m.turnsBefore)}. 빨간 테두리는 내가 고른 칸이고, 점선은 그때 네가 바로 다음에 둔 칸이야.</p>
       <div class="pair">
         <figure><figcaption>그때 둔 수</figcaption>${miniBoard(m, m.then, `그때 둔 수 ${place(m.then, m.size)}`)}</figure>
         <figure><figcaption>지금 둘 수</figcaption>${miniBoard(m, m.now, `지금 둘 수 ${place(m.now, m.size)}`)}</figure>

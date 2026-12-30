@@ -108,6 +108,9 @@ test('기보에서 뽑는 문제: 이긴 수는 +, 진 쪽 끝 수는 끝일수�
   assert.deepEqual(kind('lose').map((s) => s.cell), [at(7, 8), at(8, 5), at(0, 2), at(0, 0)]);
   const weights = kind('lose').map((s) => s.weight);
   assert.ok(weights.every((w, i) => w < 0 && (i === 0 || w > weights[i - 1])));
+  // 이긴 쪽이 차지한 칸들을, 진 쪽이 바로 전 차례에 뒀어야 할 수로. 앞으로 갈수록 약하게.
+  assert.deepEqual(kind('missed').map((s) => s.cell), [at(4, 4), at(4, 3), at(4, 2), at(4, 1)]);
+  assert.deepEqual(kind('missed').map((s) => s.weight), [3, 1.5, 0.75, 0.375]);
   const [missed] = kind('missed');
   assert.equal(missed.cell, at(4, 4));
   assert.equal(missed.color, 2);
@@ -126,6 +129,29 @@ test('막지 못해 진 판을 배우면 그 막기 점수가 오르고, 다음�
   // 본 적 없는 자리와 방향(세로)에서도 막기 점수가 가장 높다
   const vertical = boardOf([[at(0, 6), 1], [at(1, 6), 1], [at(2, 6), 1], [at(3, 6), 1], [at(7, 1), 2], [at(8, 3), 2], [at(6, 0), 2]]);
   assert.equal(AI.chooseMove(brain.weights, vertical, rules, 2, seeded()), at(4, 6));
+});
+
+// 가운데에서 양쪽이 열린 3 -> 열린 4로 이어져 진 판. 마지막 수는 이미 한쪽을 막았다.
+const openThreeGame = () => ({
+  rules, first: 'me', result: 'me',
+  moves: [at(4, 3), at(0, 0), at(4, 4), at(0, 2), at(4, 5), at(8, 5), at(4, 6), at(4, 7), at(4, 2)],
+});
+
+test('이미 늦은 마지막 수는 탓하지 않고, 그 앞 차례를 가장 세게 배운다', () => {
+  const samples = Learn.samplesFromGame(openThreeGame(), settings);
+  const lose = samples.filter((s) => s.kind === 'lose'), missed = samples.filter((s) => s.kind === 'missed');
+  assert.ok(!lose.some((s) => s.cell === at(4, 7)));
+  const three = missed.find((s) => s.cell === at(4, 6));
+  assert.equal(three.board[at(8, 5)], 0); // 3이 놓이고 도리가 딴 곳에 두기 전 장면
+  assert.equal(three.weight, Math.max(...missed.map((s) => s.weight)));
+});
+
+test('열린 3을 놓쳐 진 판을 배우면, 처음 보는 자리의 3에도 대처한다', async () => {
+  const brain = Learn.createBrain(rules);
+  for (let i = 0; i < 2; i++) await Learn.study(brain, openThreeGame(), settings, { random: seeded(i + 1) });
+  assert.ok(brain.weights[AI.shapeIndex(rules, 1, 4, 2)] > 0.1);
+  const board = boardOf([[at(2, 6), 1], [at(3, 6), 1], [at(4, 6), 1], [at(8, 1), 2], [at(7, 3), 2]]);
+  assert.ok([at(1, 6), at(5, 6)].includes(AI.chooseMove(brain.weights, board, rules, 2, seeded())));
 });
 
 test('도리가 이긴 판에서도 내가 놓친 막기를 배운다', async () => {

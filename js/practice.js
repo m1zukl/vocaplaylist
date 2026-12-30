@@ -59,7 +59,7 @@
   function explain(change, count) {
     const facts = [];
     if (change > 0) {
-      if (count.missed) facts.push('진 쪽이 마지막에 뒀어야 할 칸이 이런 칸이었어.');
+      if (count.missed) facts.push(`진 쪽이 먼저 뺏을 수 있었던 칸이 이런 칸이었어(${count.missed}번).`);
       if (count.win) facts.push(`이긴 쪽이 이런 칸에 ${count.win}번 뒀어.`);
       if (count.draw) facts.push(`비긴 판에서 이런 칸에 ${count.draw}번 뒀어.`);
     } else if (count.lose) {
@@ -92,27 +92,70 @@
   }
 
   // ── 진 판의 오답 ──────────────────────────────────────────
-  // 문제 장면 = 도리가 진 판에서 도리의 마지막 차례.
-  // status: 'learned' 이제 막는다 / 'guess' 점수가 같아 찍어야 한다 / 'wrong' 여전히 다른 곳에 둔다
-  // late: 5목 자리가 이미 둘 이상이라 한 곳을 막아도 지는 장면
+  // 문제 장면을 고르려면 '어디서 승부가 갈렸는지' 알아야 한다. 규칙만으로 한 수씩 따져 본다.
+  // 이 계산은 설명에만 쓴다. 도리의 수 고르기와 학습에는 쓰지 않는다.
+
+  // board의 빈칸 중 color가 5개를 완성할 칸들
+  const wins = (board, rules, color) => AI.emptyCells(board).filter((cell) => {
+    board[cell] = color;
+    const won = Rules.findLine(board, cell, rules).length > 0;
+    board[cell] = Rules.EMPTY;
+    return won;
+  });
+
+  // color가 cell에 두면 버티는가?
+  // 버틴다 = 상대가 바로 이길 수도, 다음 수로 5목 자리를 두 곳 만들 수도 없다.
+  function holds(board, rules, cell, color) {
+    const enemy = Rules.other(color);
+    const b = board.slice();
+    b[cell] = color;
+    if (Rules.findLine(b, cell, rules).length) return true;
+    if (wins(b, rules, enemy).length) return false;
+    const mine = wins(b, rules, color);
+    if (mine.length > 1) return true;
+    // 내가 5목을 노리고 있으면 상대는 그 칸을 막을 수밖에 없다
+    const replies = mine.length ? mine : AI.emptyCells(b);
+    return replies.every((reply) => {
+      b[reply] = enemy;
+      const lost = wins(b, rules, enemy).length > 1 && !wins(b, rules, color).length;
+      b[reply] = Rules.EMPTY;
+      return !lost;
+    });
+  }
+
+  // 문제 장면 = 도리의 수는 버티지 못했지만 버티는 칸이 따로 있었던, 가장 나중 차례.
+  // status: 'learned' 이제 버틴다 / 'guess' 점수가 같아 찍어야 한다 / 'wrong' 여전히 못 버틴다
+  //         'unknown' 그런 차례를 찾지 못했다 (이때는 마지막 차례를 보여 준다)
   function reviewMistake(brain, gameIndex) {
     const record = brain.games[gameIndex];
     const { rules, moves } = record;
     const game = Rules.createGame(rules, record.first);
-    moves.slice(0, -2).forEach((cell) => Rules.play(game, cell));
-    const color = game.turn; // 도리
-    const then = moves[moves.length - 2];
-    const answers = AI.winningCells(game.board, rules, Rules.other(color));
-    const best = AI.bestMoves(brain.weights, game.board, rules, color);
-    const right = best.filter((cell) => answers.includes(cell)).length;
-    const status = right === best.length ? 'learned' : right ? 'guess' : 'wrong';
+    const turns = [];
+    moves.forEach((cell, i) => {
+      if (Rules.playerOf(game, game.turn) === 'dori') turns.push({ board: game.board.slice(), then: cell, next: moves[i + 1] });
+      Rules.play(game, cell);
+    });
+    turns.reverse();
+    const color = Rules.colorOf(game, 'dori');
 
-    const scores = new Map(AI.scoreMoves(brain.weights, game.board, rules, color).map((m) => [m.cell, m.score]));
+    let index = -1, safe = [];
+    for (let i = 0; i < turns.length && index < 0; i++) {
+      if (holds(turns[i].board, rules, turns[i].then, color)) continue;
+      safe = AI.emptyCells(turns[i].board).filter((cell) => holds(turns[i].board, rules, cell, color));
+      if (safe.length) index = i;
+    }
+    const { board, then, next } = turns[Math.max(0, index)];
+    const best = AI.bestMoves(brain.weights, board, rules, color);
+    const right = best.filter((cell) => safe.includes(cell)).length;
+    const status = index < 0 ? 'unknown' : right === best.length ? 'learned' : right ? 'guess' : 'wrong';
+
+    const scores = new Map(AI.scoreMoves(brain.weights, board, rules, color).map((m) => [m.cell, m.score]));
     return {
-      number: gameIndex + 1, size: rules.size, board: game.board, color, then,
-      now: best[0], choices: best.length, answers, status, late: answers.length > 1,
+      number: gameIndex + 1, size: rules.size, board, color, then, next, safe, status,
+      turnsBefore: Math.max(0, index), // 0 = 마지막 차례, 1 = 그 앞 차례 …
+      now: best[0], choices: best.length,
       nowScore: scores.get(best[0]),
-      answerScore: Math.max(...answers.map((cell) => scores.get(cell))),
+      safeScore: safe.length ? Math.max(...safe.map((cell) => scores.get(cell))) : null,
     };
   }
 
@@ -121,7 +164,7 @@
     brain.games.map((g, i) => (g.result === 'me' ? i : -1)).filter((i) => i >= 0).reverse();
 
   root.Dori = Object.assign(root.Dori || {}, {
-    Practice: { MAX_CHANGES, MIN_CHANGE, describeAll, learnedChanges, reviewMistake, lostGames },
+    Practice: { MAX_CHANGES, MIN_CHANGE, describeAll, learnedChanges, holds, reviewMistake, lostGames },
   });
   if (typeof module !== 'undefined') module.exports = root.Dori;
 })(globalThis);

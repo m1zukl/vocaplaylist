@@ -57,7 +57,7 @@ test('배운 것: 실제 학습 전후 점수를 변화가 큰 순서로 3~5개 
   const block = changes.find((c) => c.indexes[0] === BLOCK);
   assert.equal(block.text, '네가 두면 5개가 완성되는 칸');
   assert.equal(block.count.missed, 1);
-  assert.match(block.why, /뒀어야 할 칸/);
+  assert.match(block.why, /먼저 뺏을 수 있었던 칸이 이런 칸이었어\(1번\)/);
 });
 
 test('설명은 변한 방향과 맞는 기록만 쓰고, 근거가 없으면 없다고 한다', () => {
@@ -88,8 +88,9 @@ test('오답: 문제 장면과 실제로 둔 수가 기보와 같다', () => {
   assert.equal(m.color, 2);
   assert.equal(m.board.filter(Boolean).length, 7);
   assert.equal(m.board[at(7, 8)], 0);
-  assert.deepEqual(m.answers, [at(4, 4)]);
-  assert.equal(m.late, false);
+  assert.deepEqual(m.safe, [at(4, 4)]);
+  assert.equal(m.next, at(4, 4));
+  assert.equal(m.turnsBefore, 0);
 });
 
 test('오답 판정: 못 배웠으면 못 배웠다고 하고, 배우면 바뀐다', async () => {
@@ -107,13 +108,29 @@ test('오답 판정: 못 배웠으면 못 배웠다고 하고, 배우면 바뀐�
   assert.equal(AI.chooseMove(learner.weights, m.board, rules, m.color), m.now);
 });
 
-test('열린 4는 막을 줄 알아도 이미 늦은 장면으로 표시한다', () => {
+test('열린 4에 진 판은, 아직 버틸 수 있었던 앞 차례를 문제로 낸다', () => {
   const brain = withGames(openFour());
-  brain.weights[BLOCK] = 5;
   const m = Practice.reviewMistake(brain, 0);
-  assert.deepEqual(m.answers, [at(4, 1), at(4, 6)]);
-  assert.ok(m.late);
-  assert.equal(m.status, 'learned');
+  assert.equal(m.turnsBefore, 1);
+  assert.equal(m.then, at(8, 5));
+  assert.equal(m.next, at(4, 5));
+  assert.equal(m.board[at(4, 5)], 0);
+  // 3을 막는 칸은 버티고, 상관없는 칸은 못 버틴다
+  assert.ok(m.safe.includes(at(4, 5)) && m.safe.includes(at(4, 1)));
+  assert.ok(!m.safe.includes(at(8, 8)));
+  const FOUR = AI.shapeIndex(rules, 1, 4, 2);
+  brain.weights[FOUR] = 5;
+  assert.equal(Practice.reviewMistake(brain, 0).status, 'learned');
+  brain.weights[FOUR] = -5;
+  assert.equal(Practice.reviewMistake(brain, 0).status, 'wrong');
+});
+
+test('버티는지 따지기: 먼저 이길 수 있으면 막지 않아도 버틴다', () => {
+  const board = new Array(81).fill(0);
+  for (const c of [2, 3, 4]) { board[at(4, c)] = 1; board[at(7, c)] = 2; } // 양쪽 다 열린 3
+  assert.ok(Practice.holds(board, rules, at(7, 5), 2)); // 백이 먼저 열린 4
+  assert.ok(!Practice.holds(board, rules, at(0, 0), 2));
+  assert.equal(board.filter(Boolean).length, 6);        // 판을 바꾸지 않는다
 });
 
 test('오답에는 도리가 진 판만, 최근 판부터 나온다', () => {
