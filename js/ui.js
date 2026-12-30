@@ -1,6 +1,6 @@
 // 대국 화면. 내 차례에는 터치를 받고, 도리 차례에는 AI에게 묻고, 판이 끝나면 공부를 시킨다.
 (function () {
-  const { CONFIG, Rules, AI, Learn, Storage, PracticeUI, RecordsUI } = Dori;
+  const { CONFIG, Rules, AI, Learn, Storage, Character, Practice, PracticeUI, RecordsUI } = Dori;
   const { BLACK } = Rules;
   const SIZE = CONFIG.rules.size;
   const $ = (id) => document.getElementById(id);
@@ -21,6 +21,42 @@
   let stale = false;                     // 다른 창에서 기억이 바뀌었는지
   let studying = false;
   let studyNote = '';
+
+  // ── 도리의 표정과 말 ──
+  let mood = null;
+  let scene = 0; // 새 장면이 시작되면 예약해 둔 표정은 무효가 된다
+  function act(nextMood, speech) {
+    if (nextMood !== mood) {
+      mood = nextMood;
+      $('dori').innerHTML = Character.draw(mood);
+    }
+    $('speech').textContent = speech;
+  }
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  // 대국 중 표정은 형세를 따른다. 표정이 바뀌거나, 한동안 조용했으면 말한다.
+  let spokeAt = 0;
+  function react() {
+    const next = Character.moodFor(AI.outlook(brain.weights, game.board, game.rules, Rules.colorOf(game, 'dori')));
+    if (next === mood && game.moves.length - spokeAt < 10) return;
+    spokeAt = game.moves.length;
+    act(next, Character.say(next));
+  }
+
+  // 판이 끝난 뒤: 결과에 반응 -> 공부 -> 해맑게 자랑. 다음 판 버튼은 기다리지 않아도 된다.
+  async function finale(studied) {
+    const now = ++scene;
+    const result = Learn.toRecord(game).result;
+    const [face, line] = { me: ['sulk', 'lose'], dori: ['smile', 'win'], draw: ['calm', 'draw'] }[result];
+    act(face, Character.say(line));
+    await wait(CONFIG.reactMs);
+    if (now !== scene) return;
+    act('study', Character.say('study'));
+    const [ok] = await Promise.all([studied, wait(CONFIG.reactMs)]);
+    if (now !== scene) return;
+    if (ok) act('smile', Character.brag(Practice.learnedChanges(brain, CONFIG.learn)));
+    else act('think', '어라, 이번 판은 못 적었어…');
+  }
 
   function buildBoard() {
     $('board').style.setProperty('--n', SIZE);
@@ -81,8 +117,12 @@
 
   // 지금 판의 상태에 맞춰 다음 일을 한다: 도리가 두거나, 공부하거나, 나를 기다린다.
   function proceed() {
-    if (game.status !== 'playing') return study();
+    if (game.status !== 'playing') {
+      finale(study());
+      return;
+    }
     render();
+    react();
     if (isTurn('dori')) {
       const waiting = game;
       setTimeout(() => {
@@ -95,6 +135,7 @@
   // 공부가 끝나야 다음 판을 시작할 수 있다. 그동안에도 화면은 멈추지 않는다.
   async function study() {
     studying = true;
+    let ok = true;
     render();
     try {
       await Learn.study(brain, Learn.toRecord(game), CONFIG.learn);
@@ -106,16 +147,21 @@
       }
     } catch (error) {
       console.error(error);
+      ok = false;
       studyNote = '이번 판은 공부하지 못했어요. 점수는 그대로예요.';
     }
     studying = false;
     render();
     route();
+    return ok;
   }
 
   function startGame(first) {
     game = Rules.createGame(CONFIG.rules, first);
     preview = null;
+    scene++;
+    spokeAt = 0;
+    act('calm', Character.say(brain.games.length ? 'start' : 'fresh'));
     proceed();
   }
 
@@ -167,10 +213,10 @@
     const over = game.status !== 'playing';
     const who = NAME[Rules.playerOf(game, game.status === 'won' ? game.winner : game.turn)];
     $('title').textContent = game.status === 'won' ? `${who} 승리!` : over ? '무승부' : `${who} 차례`;
-    $('hint').textContent = stale ? '다른 창에서 두고 있어요. 새로고침하면 이어져요.' : over ? studying ? '도리가 이번 판을 공부하고 있어요.'
-      : `공부 끝! 다음 판은 ${NAME[Rules.otherPlayer(game.first)]}부터 둬요.`
+    $('hint').textContent = stale ? '다른 창에서 두고 있어요. 새로고침하면 이어져요.' : over ? studying ? '도리가 공부하고 있어요.'
+      : `다음 판은 ${NAME[Rules.otherPlayer(game.first)]}부터 둬요.`
       : isTurn('dori') ? '도리가 생각하고 있어요.'
-      : preview !== null ? '같은 칸을 또 누르거나 아래 버튼을 누르면 놓아요.'
+      : preview !== null ? '같은 칸을 또 눌러도 놓여요.'
       : '놓을 칸을 눌러 보세요.';
     $('next').disabled = stale || studying || (!over && preview === null);
     $('next').textContent = studying ? '공부 중…' : over ? '다음 판' : '여기에 두기';
@@ -187,7 +233,10 @@
   function route() {
     const name = ['practice', 'records'].find((id) => location.hash === '#' + id) || 'game';
     for (const id of ['game', 'practice', 'records']) $(id).hidden = id !== name;
-    if (name === 'practice') PracticeUI.render(brain, studying);
+    if (name === 'practice') {
+      $('practice-dori').innerHTML = Character.draw('study');
+      PracticeUI.render(brain, studying);
+    }
     if (name === 'records') {
       if (shown !== name) RecordsUI.clearNote();
       RecordsUI.render(recordsApp);
@@ -215,7 +264,7 @@
 
   // 두던 판이 있으면 이어서, 없으면 새 판. 공부하기 전에 꺼진 판이면 지금 공부한다.
   game = store.loadCurrent(brain.games.length);
-  if (game) proceed(); else startGame(nextFirst());
+  if (game) { act('calm', '어디까지 뒀더라? 이어서 하자!'); spokeAt = game.moves.length; proceed(); } else startGame(nextFirst());
   route();
   // 브라우저가 저장 공간을 함부로 비우지 않게 부탁한다 (들어주지 않을 수도 있다)
   navigator.storage?.persist?.().catch(() => {});

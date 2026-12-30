@@ -3,20 +3,23 @@
 <head>
 <meta charset="utf-8">
 <title>도리와 오목</title>
-<meta name="claude:search" content="A 15 by 15 five-in-a-row (omok, gomoku) board game for phones, in Korean. Tap a cell to preview a stone, tap again to place it. The opponent, Dori, starts knowing nothing and learns only from the games played against it. A separate practice page shows which scores changed after the last game and replays positions Dori lost, and a records page exports or imports a backup file. Bright persimmon-orange page with a pale wooden board.">
+<meta name="claude:search" content="A 15 by 15 five-in-a-row (omok, gomoku) board game for phones, in Korean. Tap a cell to preview a stone, tap again to place it. The opponent, Dori, starts knowing nothing and learns only from the games played against it. A separate practice page shows which scores changed after the last game and replays positions Dori lost, and a records page exports or imports a backup file. Dori is an original chibi girl in an orange hoodie whose face follows the game. Bright persimmon-orange page with a pale wooden board.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <main id="game">
-  <header aria-live="polite">
-    <h1 id="title">나 차례</h1>
-    <p id="hint">놓을 칸을 눌러 보세요.</p>
-  </header>
   <div class="players">
     <div id="p-me"><i></i><span>나</span><b>0승</b></div>
     <div id="p-dori"><i></i><span>도리</span><b>0승</b></div>
+  </div>
+  <div class="stage">
+    <div class="talk">
+      <h1 id="title" aria-live="polite">나 차례</h1>
+      <p id="speech" aria-live="polite"></p>
+    </div>
+    <div id="dori"></div>
   </div>
   <div id="board">
     <div class="play">
@@ -30,11 +33,12 @@
       <a class="link" href="#practice">연습장</a>
       <a class="link" href="#records">기록</a>
     </div>
-    <p class="stage" id="note"></p>
+    <p class="small"><span id="hint"></span> <span id="note"></span></p>
   </footer>
 </main>
 <main id="practice" class="page" hidden>
   <header>
+    <div class="face" id="practice-dori"></div>
     <h1>연습장</h1>
     <a class="link" href="#">오목판으로</a>
   </header>
@@ -75,6 +79,7 @@
 <script src="js/rules.js"></script>
 <script src="js/ai.js"></script>
 <script src="js/learn.js"></script>
+<script src="js/dori.js"></script>
 <script src="js/practice.js"></script>
 <script src="js/practice-ui.js"></script>
 <script src="js/storage.js"></script>

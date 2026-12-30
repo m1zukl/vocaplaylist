@@ -114,10 +114,35 @@
     return best[Math.floor(random() * best.length)];
   }
 
+  // ── 형세 ──
+  // 도리가 느끼는 유불리. 표정에만 쓰고 수를 고를 때는 쓰지 않는다.
+  // 각자 '자기 돌로 만들 수 있는 가장 좋은 모양'의 학습 점수를 비교한다.
+  // 결과: -1(불리) ~ 1(유리). 모양 점수를 거의 못 배웠으면 판단할 근거가 없으므로 null.
+  function outlook(weights, board, rules, color) {
+    const own = shapeCount(rules) / 2; // 앞쪽 절반이 '내가 두면' 생기는 모양의 점수
+    let low = Infinity, high = -Infinity;
+    for (let i = 0; i < own; i++) { low = Math.min(low, weights[i]); high = Math.max(high, weights[i]); }
+    if (high - low < 0.5) return null;
+    const best = (side) => {
+      let top = null;
+      for (const cell of emptyCells(board)) {
+        for (const [dr, dc] of DIRS) {
+          const { length, open } = lineShape(board, rules.size, cell, side, dr, dc);
+          if (length > 1) top = Math.max(top ?? -Infinity, weights[shapeIndex(rules, 0, length, open)]);
+        }
+      }
+      return top;
+    };
+    const mine = best(color), theirs = best(other(color));
+    // 한쪽이라도 이을 돌이 없으면(판의 첫 수 무렵) 아직 비교할 것이 없다
+    if (mine === null || theirs === null) return 0;
+    return (mine - theirs) / (high - low);
+  }
+
   root.Dori = Object.assign(root.Dori || {}, {
     AI: {
       RADIUS, shapeCount, weightCount, createWeights, shapeIndex, patchIndex,
-      features, sumScore, emptyCells, scoreMoves, winningCells, bestMoves, chooseMove,
+      features, sumScore, emptyCells, scoreMoves, winningCells, bestMoves, chooseMove, outlook,
     },
   });
   if (typeof module !== 'undefined') module.exports = root.Dori;

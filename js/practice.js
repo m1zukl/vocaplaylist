@@ -12,6 +12,7 @@
   // 점수표의 모든 항목을 쉬운 말과 함께 늘어놓는다. 말은 도리 입장이다(내 = 도리, 네 = 사용자).
   function describeAll(rules) {
     const items = [];
+    const brief = ['양쪽 막힌', '한쪽만 열린', '양쪽 열린']; // 말풍선에 쓰는 짧은 표현
     const ends = ['양쪽 끝이 다 막히는', '한쪽 끝만 열리는', '양쪽 끝이 다 열리는'];
     ['내가', '네가'].forEach((who, side) => {
       for (let n = 1; n < rules.winLength; n++) {
@@ -19,12 +20,14 @@
           const text = n === 1
             ? `${who} 두면 이어지는 돌 없이 ${ends[open]} 칸`
             : `${who} 두면 ${n}개가 이어지고 ${ends[open]} 칸`;
-          items.push({ indexes: [AI.shapeIndex(rules, side, n, open)], text });
+          const short = n === 1 ? `${who} 두면 ${brief[open]} 홑돌` : `${who} 두면 ${brief[open]} ${n}`;
+          items.push({ indexes: [AI.shapeIndex(rules, side, n, open)], text, short });
         }
       }
       items.push({
         indexes: [AI.shapeIndex(rules, side, rules.winLength, 0)],
         text: `${who} 두면 ${rules.winLength}개가 완성되는 칸`,
+        short: `${who} 두면 ${rules.winLength}개 완성`,
       });
     });
     // 주변 7×7 점수는 회전·대칭인 자리끼리 점수가 같으므로 하나로 묶는다
@@ -38,6 +41,7 @@
           items.push({
             indexes: [...new Set(spots.map(([r, c]) => AI.patchIndex(rules, r, c, k)))],
             text: where + what,
+            short: where + what,
           });
         });
       }
@@ -77,8 +81,8 @@
     const { rules } = record;
     const samples = Learn.samplesFromGame(record, settings);
     const changes = describeAll(rules)
-      .map(({ indexes, text }) => ({
-        indexes, text, before: before[indexes[0]], after: after[indexes[0]],
+      .map(({ indexes, text, short }) => ({
+        indexes, text, short, before: before[indexes[0]], after: after[indexes[0]],
         change: after[indexes[0]] - before[indexes[0]],
       }))
       .filter((c) => Math.abs(c.change) >= MIN_CHANGE)
