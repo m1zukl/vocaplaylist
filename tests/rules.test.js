@@ -4,7 +4,8 @@ const { CONFIG } = require('../js/config.js');
 const { Rules } = require('../js/rules.js');
 
 const at = (r, c, size = 9) => r * size + c;
-const start = (rules = CONFIG.rules) => Rules.createGame(rules, 'me');
+const NINE = { ...CONFIG.rules, size: 9 }; // 손으로 적은 기보에 맞춰 고정
+const start = (rules = NINE) => Rules.createGame(rules, 'me');
 // 흑은 black 칸들을, 백은 승부에 상관없는 white 칸들을 번갈아 둔다
 function playOut(black, white, rules) {
   const g = start(rules);
@@ -43,7 +44,7 @@ test('6목: 설정에 따라 승리 여부가 바뀐다', () => {
   const black = [0, 1, 2, 4, 5, 3].map((c) => at(0, c));
   const white = [at(8, 0), at(8, 2), at(8, 4), at(8, 6), at(6, 0)];
   assert.equal(playOut(black, white).status, 'won');
-  assert.equal(playOut(black, white, { ...CONFIG.rules, overlineWins: false }).status, 'playing');
+  assert.equal(playOut(black, white, { ...NINE, overlineWins: false }).status, 'playing');
 });
 
 test('백도 이길 수 있다', () => {
@@ -92,4 +93,15 @@ test('선공이 항상 흑이고 색과 사람이 맞게 이어진다', () => {
   const g = Rules.createGame(CONFIG.rules, 'dori');
   assert.equal(Rules.playerOf(g, Rules.BLACK), 'dori');
   assert.equal(Rules.colorOf(g, 'me'), Rules.WHITE);
+});
+
+test('게임 설정(15×15)에서도 가장자리 5목을 알아본다', () => {
+  const { size } = CONFIG.rules;
+  assert.equal(size, 15);
+  const g = start(CONFIG.rules);
+  for (let i = 0; i < 5; i++) {
+    Rules.play(g, at(14 - i, 14, size));
+    if (i < 4) Rules.play(g, at(0, i * 2, size));
+  }
+  assert.equal(g.status, 'won');
 });

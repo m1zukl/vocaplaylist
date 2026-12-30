@@ -8,7 +8,8 @@ const { Rules } = require('../js/rules.js');
 const { AI } = require('../js/ai.js');
 const { Learn } = require('../js/learn.js');
 
-const { rules } = CONFIG;
+// 손으로 적은 기보를 쓰므로 판 크기를 9로 고정한다. 게임의 판 크기를 바꿔도 테스트는 그대로다.
+const rules = { ...CONFIG.rules, size: 9 };
 const settings = CONFIG.learn;
 const at = (r, c) => r * 9 + c;
 // 결과가 매번 같도록 씨앗이 정해진 무작위
@@ -85,6 +86,21 @@ test('8방향 변환: 돌과 둔 칸이 함께 움직여 모양 점수 번호가
     // 승리 판정도 변환과 상관없이 같아야 한다
     const line = Learn.transformBoard(boardOf([0, 1, 2, 3, 4].map((c) => [at(1, c), 1])), 9, t);
     assert.equal(Rules.findLine(line, Learn.transformCell(at(1, 2), 9, t), rules).length, 5);
+  }
+});
+
+test('8배 확장: 점수 번호를 돌린 것과 판을 직접 돌린 것이 같다', () => {
+  for (const size of [9, 15]) {
+    const r = { ...rules, size }, turned = Learn.turnedIndexes(r), random = seeded(size);
+    const board = Array.from({ length: size * size }, () => (random() < 0.4 ? 1 + Math.floor(random() * 2) : 0));
+    const sort = (list) => [...list].sort((a, b) => a - b);
+    for (const cell of AI.emptyCells(board).slice(0, 40)) {
+      const list = AI.features(board, r, cell, 1);
+      for (let t = 0; t < 8; t++) {
+        const direct = AI.features(Learn.transformBoard(board, size, t), r, Learn.transformCell(cell, size, t), 1);
+        assert.deepEqual(sort(list.map((i) => turned[i][t])), sort(direct));
+      }
+    }
   }
 });
 
@@ -201,7 +217,7 @@ test('공부는 중간중간 화면에 차례를 넘기고, 끝나기 전엔 점
   const brain = Learn.createBrain(rules);
   let ticks = 0;
   const timer = setInterval(() => { ticks++; assert.ok(brain.weights.every((w) => w === 0)); }, 1);
-  await Learn.study(brain, missedGame(), { ...settings, sliceMs: 2 }, { random: seeded() });
+  await Learn.study(brain, missedGame(), { ...settings, sliceMs: 0 }, { random: seeded() });
   clearInterval(timer);
   assert.ok(ticks >= 3, `차례를 넘긴 횟수 ${ticks}`);
 });

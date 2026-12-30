@@ -2,11 +2,13 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { CONFIG } = require('../js/config.js');
+const { Rules } = require('../js/rules.js');
 const { AI } = require('../js/ai.js');
 const { Learn } = require('../js/learn.js');
 const { Practice } = require('../js/practice.js');
 
-const { rules, learn } = CONFIG;
+const { learn } = CONFIG;
+const rules = { ...CONFIG.rules, size: 9 }; // 손으로 적은 기보에 맞춰 고정
 const at = (r, c) => r * 9 + c;
 const seeded = (s = 1) => () => (s = (s * 1664525 + 1013904223) >>> 0) / 2 ** 32;
 const BLOCK = AI.shapeIndex(rules, 1, 5, 0);
@@ -128,9 +130,39 @@ test('열린 4에 진 판은, 아직 버틸 수 있었던 앞 차례를 문제�
 test('버티는지 따지기: 먼저 이길 수 있으면 막지 않아도 버틴다', () => {
   const board = new Array(81).fill(0);
   for (const c of [2, 3, 4]) { board[at(4, c)] = 1; board[at(7, c)] = 2; } // 양쪽 다 열린 3
-  assert.ok(Practice.holds(board, rules, at(7, 5), 2)); // 백이 먼저 열린 4
-  assert.ok(!Practice.holds(board, rules, at(0, 0), 2));
-  assert.equal(board.filter(Boolean).length, 6);        // 판을 바꾸지 않는다
+  const holds = Practice.holdTest(board, rules, 2);
+  assert.ok(holds(at(7, 5)));  // 백이 먼저 열린 4
+  assert.ok(!holds(at(0, 0)));
+  assert.equal(board.filter(Boolean).length, 6); // 판을 바꾸지 않는다
+});
+
+test('버티는지 따지기: 모든 응수를 하나씩 둬 본 결과와 같다', () => {
+  const random = seeded(11);
+  const wins = (b, color) => AI.winningCells(b, rules, color);
+  const slow = (board, cell) => {
+    const b = board.slice(); b[cell] = 2;
+    if (wins(board, 2).includes(cell)) return true;
+    if (wins(b, 1).length) return false;
+    const mine = wins(b, 2);
+    if (mine.length > 1) return true;
+    return (mine.length ? mine : AI.emptyCells(b)).every((r) => {
+      const n = b.slice(); n[r] = 1;
+      return wins(n, 1).length < 2 || wins(n, 2).length > 0;
+    });
+  };
+  let bad = 0;
+  for (let n = 0; n < 12; n++) {
+    // 돌이 많은 무작위 장면 (이미 5목이 된 판은 제외)
+    const board = Array.from({ length: 81 }, () => (random() < 0.55 ? 1 + Math.floor(random() * 2) : 0));
+    if (board.some((s, i) => s && Rules.findLine(board, i, rules).length)) continue;
+    const holds = Practice.holdTest(board, rules, 2);
+    for (const cell of AI.emptyCells(board).slice(0, 12)) {
+      const want = slow(board, cell);
+      if (!want) bad++;
+      assert.equal(holds(cell), want);
+    }
+  }
+  assert.ok(bad > 5);
 });
 
 test('오답에는 도리가 진 판만, 최근 판부터 나온다', () => {

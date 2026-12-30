@@ -2,7 +2,7 @@
 (function (root) {
   const CONFIG = {
     rules: {
-      size: 9,            // 판 한 변의 칸 수
+      size: 15,           // 판 한 변의 칸 수
       winLength: 5,       // 몇 개를 이으면 이기는지
       overlineWins: true, // winLength보다 길게 이어도 이기는지 (6목 이상)
     },

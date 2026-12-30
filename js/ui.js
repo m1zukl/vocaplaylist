@@ -1,17 +1,24 @@
 // 대국 화면. 내 차례에는 터치를 받고, 도리 차례에는 AI에게 묻고, 판이 끝나면 공부를 시킨다.
 (function () {
-  const { CONFIG, Rules, AI, Learn, PracticeUI } = Dori;
+  const { CONFIG, Rules, AI, Learn, Storage, PracticeUI, RecordsUI } = Dori;
   const { BLACK } = Rules;
   const SIZE = CONFIG.rules.size;
   const $ = (id) => document.getElementById(id);
   const NAME = { me: '나', dori: '도리' };
 
-  let game = Rules.createGame(CONFIG.rules, CONFIG.firstPlayer);
+  // localStorage는 읽는 것만으로도 막힐 수 있다. 그때는 저장 없이 둔다.
+  const store = Storage.createStore({
+    getItem: (k) => localStorage.getItem(k),
+    setItem: (k, v) => localStorage.setItem(k, v),
+    removeItem: (k) => localStorage.removeItem(k),
+  }, CONFIG.rules);
+
+  let game;
   let preview = null; // 한 번 눌러 미리보기 중인 칸
-  const tally = { me: 0, dori: 0, draw: 0 };
   const cells = [];
-  // 도리의 기억. 아직 저장하지 않으므로 페이지를 닫으면 사라진다(5단계에서 저장).
-  const brain = Learn.createBrain(CONFIG.rules);
+  let { brain, problem } = store.load(); // 도리의 기억
+  let saved = problem !== 'blocked';     // 마지막 저장이 됐는지
+  let stale = false;                     // 다른 창에서 기억이 바뀌었는지
   let studying = false;
   let studyNote = '';
 
@@ -21,7 +28,7 @@
     for (let i = 0; i < SIZE; i++) {
       d += `M.5 ${i + .5}H${SIZE - .5}M${i + .5} .5V${SIZE - .5}`;
     }
-    const mid = (SIZE - 1) / 2, edge = 2;
+    const mid = (SIZE - 1) / 2, edge = SIZE < 13 ? 2 : 3;
     const stars = SIZE % 2 && SIZE >= 9
       ? [[edge, edge], [edge, SIZE - 1 - edge], [mid, mid], [SIZE - 1 - edge, edge], [SIZE - 1 - edge, SIZE - 1 - edge]]
       : [];
@@ -53,7 +60,7 @@
     cells[r * SIZE + c].focus();
   }
 
-  const isTurn = (player) => game.status === 'playing' && Rules.playerOf(game, game.turn) === player;
+  const isTurn = (player) => !stale && game.status === 'playing' && Rules.playerOf(game, game.turn) === player;
 
   function tap(cell) {
     if (!isTurn('me') || !Rules.canPlay(game, cell)) return;
@@ -68,16 +75,22 @@
   function place(cell) {
     preview = null;
     Rules.play(game, cell);
-    if (game.status === 'playing') {
-      render();
-      if (isTurn('dori')) setTimeout(doriMove, CONFIG.thinkMs);
-    } else {
-      tally[game.status === 'draw' ? 'draw' : Rules.playerOf(game, game.winner)]++;
-      study();
-    }
+    saved = store.saveCurrent(game, brain.games.length);
+    proceed();
   }
 
-  const doriMove = () => place(AI.chooseMove(brain.weights, game.board, game.rules, game.turn));
+  // 지금 판의 상태에 맞춰 다음 일을 한다: 도리가 두거나, 공부하거나, 나를 기다린다.
+  function proceed() {
+    if (game.status !== 'playing') return study();
+    render();
+    if (isTurn('dori')) {
+      const waiting = game;
+      setTimeout(() => {
+        // 기다리는 사이에 불러오기나 초기화로 판이 바뀌었으면 두지 않는다
+        if (waiting === game && isTurn('dori')) place(AI.chooseMove(brain.weights, game.board, game.rules, game.turn));
+      }, CONFIG.thinkMs);
+    }
+  }
 
   // 공부가 끝나야 다음 판을 시작할 수 있다. 그동안에도 화면은 멈추지 않는다.
   async function study() {
@@ -86,6 +99,11 @@
     try {
       await Learn.study(brain, Learn.toRecord(game), CONFIG.learn);
       studyNote = '';
+      // 기억을 먼저 저장하고 두던 판을 지운다. 그 사이에 꺼져도 판 번호로 이미 배운 판인지 안다.
+      if (!stale) {
+        saved = store.save(brain);
+        if (saved) store.clearCurrent();
+      }
     } catch (error) {
       console.error(error);
       studyNote = '이번 판은 공부하지 못했어요. 점수는 그대로예요.';
@@ -95,12 +113,27 @@
     route();
   }
 
-  function nextGame() {
-    if (studying) return;
-    game = Rules.createGame(CONFIG.rules, Rules.otherPlayer(game.first));
+  function startGame(first) {
+    game = Rules.createGame(CONFIG.rules, first);
     preview = null;
-    render();
-    if (isTurn('dori')) setTimeout(doriMove, CONFIG.thinkMs);
+    proceed();
+  }
+
+  // 선공은 매판 교대
+  const nextFirst = () => {
+    const last = brain.games[brain.games.length - 1];
+    return last ? Rules.otherPlayer(last.first) : CONFIG.firstPlayer;
+  };
+
+  // 기억을 통째로 바꾼다(불러오기). null이면 처음부터(초기화).
+  function replaceBrain(next) {
+    brain = next || Learn.createBrain(CONFIG.rules);
+    problem = null;
+    studyNote = '';
+    store.clearCurrent();
+    saved = store.save(brain);
+    startGame(nextFirst());
+    return saved;
   }
 
   const colorName = (color) => (color === BLACK ? 'black' : 'white');
@@ -120,6 +153,7 @@
       b.setAttribute('aria-label', `${Math.floor(i / SIZE) + 1}행 ${i % SIZE + 1}열 ${what}`);
     });
 
+    const tally = Storage.countResults(brain.games);
     for (const p of ['me', 'dori']) {
       const el = $('p-' + p);
       el.querySelector('i').className = colorName(Rules.colorOf(game, p));
@@ -133,29 +167,56 @@
     const over = game.status !== 'playing';
     const who = NAME[Rules.playerOf(game, game.status === 'won' ? game.winner : game.turn)];
     $('title').textContent = game.status === 'won' ? `${who} 승리!` : over ? '무승부' : `${who} 차례`;
-    $('hint').textContent = over ? studying ? '도리가 이번 판을 공부하고 있어요.'
+    $('hint').textContent = stale ? '다른 창에서 두고 있어요. 새로고침하면 이어져요.' : over ? studying ? '도리가 이번 판을 공부하고 있어요.'
       : `공부 끝! 다음 판은 ${NAME[Rules.otherPlayer(game.first)]}부터 둬요.`
       : isTurn('dori') ? '도리가 생각하고 있어요.'
-      : preview !== null ? '같은 칸을 한 번 더 누르면 놓아요.'
+      : preview !== null ? '같은 칸을 또 누르거나 아래 버튼을 누르면 놓아요.'
       : '놓을 칸을 눌러 보세요.';
-    $('next').hidden = !over;
-    $('next').disabled = studying;
-    $('next').textContent = studying ? '공부 중…' : '다음 판';
-    $('note').textContent = [`도리가 배운 판 ${brain.games.length}판`, studyNote].filter(Boolean).join(' · ');
+    $('next').disabled = stale || studying || (!over && preview === null);
+    $('next').textContent = studying ? '공부 중…' : over ? '다음 판' : '여기에 두기';
+    $('note').textContent = [
+      problem === 'broken' && '저장된 기록이 깨져서 새로 시작했어요. 깨진 기록은 따로 보관했어요.',
+      !saved && '저장이 안 되고 있어요. 페이지를 닫으면 사라져요.',
+      studyNote || `도리가 배운 판 ${brain.games.length}판`,
+    ].filter(Boolean).join(' ');
   }
 
-  // 대국 화면과 연습장은 따로 있는 화면이다. 주소의 #practice로 구분해서 폰의 뒤로 가기도 통한다.
+  // 대국, 연습장, 기록은 따로 있는 화면이다. 주소의 #으로 구분해서 폰의 뒤로 가기도 통한다.
+  const recordsApp = { brain: () => brain, busy: () => studying || stale, replace: replaceBrain };
+  let shown = null;
   function route() {
-    const practice = location.hash === '#practice';
-    if ($('game').hidden !== practice) scrollTo(0, 0);
-    $('game').hidden = practice;
-    $('practice').hidden = !practice;
-    if (practice) PracticeUI.render(brain, studying);
+    const name = ['practice', 'records'].find((id) => location.hash === '#' + id) || 'game';
+    for (const id of ['game', 'practice', 'records']) $(id).hidden = id !== name;
+    if (name === 'practice') PracticeUI.render(brain, studying);
+    if (name === 'records') {
+      if (shown !== name) RecordsUI.clearNote();
+      RecordsUI.render(recordsApp);
+    }
+    if (shown !== name) scrollTo(0, 0);
+    shown = name;
   }
 
   buildBoard();
+  RecordsUI.init(recordsApp);
   addEventListener('hashchange', route);
-  $('next').addEventListener('click', nextGame);
-  render();
+  // 두 창에서 동시에 두면 서로 덮어쓰므로, 나중에 둔 창만 살린다
+  addEventListener('storage', (e) => {
+    if (e.key !== null && ![store.KEYS.brain, store.KEYS.current].includes(e.key)) return;
+    stale = true;
+    render();
+  });
+  $('next').addEventListener('click', () => {
+    if (game.status === 'playing') {
+      if (preview !== null) tap(preview);
+    } else if (!studying) {
+      startGame(nextFirst());
+    }
+  });
+
+  // 두던 판이 있으면 이어서, 없으면 새 판. 공부하기 전에 꺼진 판이면 지금 공부한다.
+  game = store.loadCurrent(brain.games.length);
+  if (game) proceed(); else startGame(nextFirst());
   route();
+  // 브라우저가 저장 공간을 함부로 비우지 않게 부탁한다 (들어주지 않을 수도 있다)
+  navigator.storage?.persist?.().catch(() => {});
 })();

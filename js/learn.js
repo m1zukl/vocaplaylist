@@ -1,7 +1,7 @@
 // 도리의 공부: 끝난 판의 기보로 점수를 고친다.
 //
 // 재료는 사용자와 둔 판의 기보뿐이다. 자기 대국도, 외부 기보도 없다.
-// 흐름: 기보 -> 문제(sample) 뽑기 -> 8방향으로 늘리기 -> 여러 번 복습하며 점수 고치기
+// 흐름: 기보 -> 문제(sample) 뽑기 -> 여러 번 복습하며, 변화를 8방향으로 늘려 점수 고치기
 (function (root) {
   const Rules = root.Dori?.Rules || require('./rules.js').Rules;
   const AI = root.Dori?.AI || require('./ai.js').AI;
@@ -68,20 +68,29 @@
     return samples;
   }
 
-  // 문제 하나를 8방향으로 늘리고, 모든 빈칸의 점수 번호를 미리 구해 둔다.
+  // ── 8배 확장 ──────────────────────────────────────────────
+  // 판을 8방향으로 돌리면, 돌 모양 점수의 번호는 그대로이고 주변 7×7 점수의 자리만 같이 돈다.
+  // 그래서 판을 여덟 번 다시 읽는 대신, 한 번 계산한 변화를 여덟 자리로 돌려 똑같이 나눠 준다.
+  // (여덟 판을 따로 계산해 합친 것과 결과가 같은지 테스트로 확인한다)
+  // turned[i] = i번 점수가 8방향에서 각각 옮겨 가는 번호
+  function turnedIndexes(rules) {
+    const shapes = AI.shapeCount(rules), width = AI.RADIUS * 2 + 1;
+    return Array.from({ length: AI.weightCount(rules) }, (_, i) => {
+      if (i < shapes) return new Array(8).fill(i);
+      const spot = Math.floor((i - shapes) / 3), what = (i - shapes) % 3;
+      return Array.from({ length: 8 }, (_, t) => shapes + transformCell(spot, width, t) * 3 + what);
+    });
+  }
+
+  // 문제 장면의 모든 빈칸에 대해 점수 번호를 미리 구해 둔다.
   // (점수가 바뀌어도 번호는 그대로라서 복습할 때마다 다시 구할 필요가 없다)
   function prepareSample(sample, rules) {
-    const variants = [];
-    for (let t = 0; t < 8; t++) {
-      const board = transformBoard(sample.board, rules.size, t);
-      const target = transformCell(sample.cell, rules.size, t);
-      const cells = AI.emptyCells(board);
-      variants.push({
-        target: cells.indexOf(target),
-        lists: cells.map((cell) => AI.features(board, rules, cell, sample.color)),
-      });
-    }
-    return { weight: sample.weight, variants };
+    const cells = AI.emptyCells(sample.board);
+    return {
+      weight: sample.weight,
+      target: cells.indexOf(sample.cell),
+      lists: cells.map((cell) => Uint16Array.from(AI.features(sample.board, rules, cell, sample.color))),
+    };
   }
 
   // ── 점수 고치기 ───────────────────────────────────────────
@@ -90,33 +99,32 @@
   //   나쁜 수: 반대로 한다.
   // '두고 싶은 정도(prob)'는 지금 점수로 계산하며, 모두 0점이면 모든 칸이 똑같다.
   // 이미 잘 고르는 수는 비교할 차이가 작아 저절로 조금만 변한다.
-  function applySample(weights, prepared, rules, settings, before) {
-    const shapes = AI.shapeCount(rules);
-    const delta = new Map();
-    const add = (i, amount) => delta.set(i, (delta.get(i) || 0) + amount);
+  function applySample(weights, { weight, target, lists }, rules, settings, before, turned) {
+    const delta = new Float64Array(weights.length);
 
-    for (const { target, lists } of prepared.variants) {
-      const scores = lists.map((list) => AI.sumScore(weights, list) / settings.temperature);
-      const top = Math.max(...scores);
-      const exp = scores.map((s) => Math.exp(s - top));
-      const total = exp.reduce((a, b) => a + b, 0);
-      const prob = exp.map((e) => e / total);
+    const scores = lists.map((list) => AI.sumScore(weights, list) / settings.temperature);
+    let top = -Infinity;
+    for (const s of scores) top = Math.max(top, s);
+    let total = 0;
+    const prob = scores.map((s) => { const e = Math.exp(s - top); total += e; return e; });
 
-      let step = settings.rate * prepared.weight / prepared.variants.length;
-      // 나쁜 수는, 이미 두고 싶지 않은 수라면 더 깎지 않는다
-      if (prepared.weight < 0) step *= Math.min(1, prob[target] * lists.length);
+    let step = settings.rate * weight;
+    // 나쁜 수는, 이미 두고 싶지 않은 수라면 더 깎지 않는다
+    if (weight < 0) step *= Math.min(1, prob[target] / total * lists.length);
 
-      for (const i of lists[target]) add(i, step);
-      lists.forEach((list, k) => {
-        for (const i of list) add(i, -step * prob[k]);
-      });
-    }
+    for (const i of lists[target]) delta[i] += step;
+    lists.forEach((list, k) => {
+      const back = step * prob[k] / total;
+      for (const i of list) delta[i] -= back;
+    });
 
-    // 8방향의 변화를 모은 뒤 한 번에 반영한다.
+    // 8방향으로 돌린 변화를 모은 뒤 한 번에 반영한다.
     // 어떤 점수도 판이 끝났을 때의 값(before)에서 정해진 폭 이상 멀어지지 않는다.
-    const cap = settings.maxChangePerGame;
-    for (const [i, amount] of delta) {
-      const next = weights[i] + amount * (i < shapes ? 1 : settings.patchRate);
+    const cap = settings.maxChangePerGame, shapes = AI.shapeCount(rules);
+    for (let i = 0; i < weights.length; i++) {
+      let amount = 0;
+      for (const j of turned[i]) amount += delta[j];
+      const next = weights[i] + amount / 8 * (i < shapes ? 1 : settings.patchRate);
       weights[i] = Math.min(before[i] + cap, Math.max(before[i] - cap, next));
     }
   }
@@ -139,6 +147,7 @@
     const { rules } = record;
     const before = Float64Array.from(weights);
     const after = Float64Array.from(weights);
+    const turned = turnedIndexes(rules);
 
     let sliceStart = performance.now();
     const breathe = async () => {
@@ -165,7 +174,7 @@
     for (const game of reviewed) queue.push(...await prepare(game));
 
     for (const item of shuffle(queue, random)) {
-      applySample(after, item, rules, settings, before);
+      applySample(after, item, rules, settings, before, turned);
       await breathe();
     }
     return { before, after, reviewed: reviewed.length };
@@ -195,7 +204,7 @@
 
   root.Dori = Object.assign(root.Dori || {}, {
     Learn: {
-      transformCell, transformBoard, samplesFromGame, prepareSample, applySample,
+      transformCell, transformBoard, samplesFromGame, turnedIndexes, prepareSample, applySample,
       learnGame, createBrain, study, toRecord,
     },
   });
