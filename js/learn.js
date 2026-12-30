@@ -165,7 +165,7 @@
   // ── 도리의 기억 ───────────────────────────────────────────
   // 기억은 만들 때마다 따로 생긴다. 테스트에서 만든 기억은 게임의 기억과 이어지지 않는다.
   function createBrain(rules) {
-    return { rules: { ...rules }, weights: AI.createWeights(rules), games: [] };
+    return { rules: { ...rules }, weights: AI.createWeights(rules), games: [], lesson: null };
   }
 
   // 끝난 판을 배우고 기억에 남긴다. 공부가 끝까지 됐을 때만 한꺼번에 바꾼다.
@@ -173,6 +173,8 @@
     const result = await learnGame(brain.weights, record, brain.games, settings, options);
     brain.weights = result.after;
     brain.games.push(record);
+    // 연습장에서 보여 줄, 가장 최근 공부의 학습 전후 점수
+    brain.lesson = { game: brain.games.length - 1, before: result.before, after: result.after };
     return result;
   }
 

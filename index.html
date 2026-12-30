@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <title>도리와 오목</title>
-<meta name="claude:search" content="A 9 by 9 five-in-a-row (omok, gomoku) board game for phones, in Korean. Tap a cell to preview a stone, tap again to place it. The opponent, Dori, starts knowing nothing and learns only from the games played against it. Bright persimmon-orange page with a pale wooden board.">
+<meta name="claude:search" content="A 9 by 9 five-in-a-row (omok, gomoku) board game for phones, in Korean. Tap a cell to preview a stone, tap again to place it. The opponent, Dori, starts knowing nothing and learns only from the games played against it. A separate practice page shows which scores changed after the last game and replays positions Dori lost. Bright persimmon-orange page with a pale wooden board.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<main>
+<main id="game">
   <header aria-live="polite">
     <h1 id="title">나 차례</h1>
     <p id="hint">놓을 칸을 눌러 보세요.</p>
@@ -25,15 +25,28 @@
     </div>
   </div>
   <footer>
-    <button id="next" type="button" hidden>다음 판</button>
+    <div class="actions">
+      <button id="next" type="button" hidden>다음 판</button>
+      <a class="link" href="#practice">연습장</a>
+    </div>
     <p class="stage" id="note"></p>
-    <p class="stage">아직 저장 기능이 없어서 페이지를 닫으면 배운 것이 사라져요.</p>
+    <p class="stage">아직 저장이 안 돼요. 페이지를 닫으면 사라져요.</p>
   </footer>
+</main>
+<main id="practice" hidden>
+  <header>
+    <h1>연습장</h1>
+    <a class="link" href="#">오목판으로</a>
+  </header>
+  <section id="learned"></section>
+  <section id="mistakes"></section>
 </main>
 <script src="js/config.js"></script>
 <script src="js/rules.js"></script>
 <script src="js/ai.js"></script>
 <script src="js/learn.js"></script>
+<script src="js/practice.js"></script>
+<script src="js/practice-ui.js"></script>
 <script src="js/ui.js"></script>
 </body>
 </html>

@@ -98,21 +98,26 @@
     });
   }
 
-  // 가장 점수가 높은 칸을 고른다. 점수가 같으면 무작위.
-  function chooseMove(weights, board, rules, color, random = Math.random) {
-    const pick = (list) => list[Math.floor(random() * list.length)];
+  // 도리가 두고 싶은 칸들. 바로 이기는 칸이 있으면 그 칸들, 없으면 점수가 가장 높은 칸들.
+  function bestMoves(weights, board, rules, color) {
     const wins = winningCells(board, rules, color);
-    if (wins.length) return pick(wins);
+    if (wins.length) return wins;
     const scored = scoreMoves(weights, board, rules, color);
     const best = Math.max(...scored.map((m) => m.score));
     // 더하는 순서 때문에 생기는 아주 작은 계산 오차는 같은 점수로 본다
-    return pick(scored.filter((m) => m.score >= best - 1e-9)).cell;
+    return scored.filter((m) => m.score >= best - 1e-9).map((m) => m.cell);
+  }
+
+  // 그중 하나를 둔다. 점수가 같으면 무작위.
+  function chooseMove(weights, board, rules, color, random = Math.random) {
+    const best = bestMoves(weights, board, rules, color);
+    return best[Math.floor(random() * best.length)];
   }
 
   root.Dori = Object.assign(root.Dori || {}, {
     AI: {
       RADIUS, shapeCount, weightCount, createWeights, shapeIndex, patchIndex,
-      features, sumScore, emptyCells, scoreMoves, winningCells, chooseMove,
+      features, sumScore, emptyCells, scoreMoves, winningCells, bestMoves, chooseMove,
     },
   });
   if (typeof module !== 'undefined') module.exports = root.Dori;

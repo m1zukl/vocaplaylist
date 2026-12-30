@@ -1,6 +1,6 @@
 // 대국 화면. 내 차례에는 터치를 받고, 도리 차례에는 AI에게 묻고, 판이 끝나면 공부를 시킨다.
 (function () {
-  const { CONFIG, Rules, AI, Learn } = Dori;
+  const { CONFIG, Rules, AI, Learn, PracticeUI } = Dori;
   const { BLACK } = Rules;
   const SIZE = CONFIG.rules.size;
   const $ = (id) => document.getElementById(id);
@@ -83,17 +83,16 @@
   async function study() {
     studying = true;
     render();
-    // 2단계 확인용: 상대가 5개를 완성할 칸에 도리가 매긴 점수
-    const block = AI.shapeIndex(CONFIG.rules, 1, CONFIG.rules.winLength, 0);
     try {
-      const { before, after } = await Learn.study(brain, Learn.toRecord(game), CONFIG.learn);
-      studyNote = `확인용: 내가 5개를 완성할 칸의 점수 ${before[block].toFixed(2)} → ${after[block].toFixed(2)}`;
+      await Learn.study(brain, Learn.toRecord(game), CONFIG.learn);
+      studyNote = '';
     } catch (error) {
       console.error(error);
       studyNote = '이번 판은 공부하지 못했어요. 점수는 그대로예요.';
     }
     studying = false;
     render();
+    route();
   }
 
   function nextGame() {
@@ -145,7 +144,18 @@
     $('note').textContent = [`도리가 배운 판 ${brain.games.length}판`, studyNote].filter(Boolean).join(' · ');
   }
 
+  // 대국 화면과 연습장은 따로 있는 화면이다. 주소의 #practice로 구분해서 폰의 뒤로 가기도 통한다.
+  function route() {
+    const practice = location.hash === '#practice';
+    if ($('game').hidden !== practice) scrollTo(0, 0);
+    $('game').hidden = practice;
+    $('practice').hidden = !practice;
+    if (practice) PracticeUI.render(brain, studying);
+  }
+
   buildBoard();
+  addEventListener('hashchange', route);
   $('next').addEventListener('click', nextGame);
   render();
+  route();
 })();
