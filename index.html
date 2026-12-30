@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>도리와 오목</title>
+<meta name="claude:search" content="A 9 by 9 five-in-a-row (omok, gomoku) board game for phones, in Korean. Tap a cell to preview a stone, tap again to place it. This early build is for two people sharing one screen. Bright persimmon-orange page with a pale wooden board.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header aria-live="polite">
+    <h1 id="title">나 차례</h1>
+    <p id="hint">놓을 칸을 눌러 보세요.</p>
+  </header>
+  <div class="players">
+    <div id="p-me"><i></i><span>나</span><b>0승</b></div>
+    <div id="p-dori"><i></i><span>도리</span><b>0승</b></div>
+  </div>
+  <div id="board">
+    <div class="play">
+      <svg id="lines" aria-hidden="true"></svg>
+      <div id="cells" role="group" aria-label="오목판"></div>
+    </div>
+  </div>
+  <footer>
+    <button id="next" type="button" hidden>다음 판</button>
+    <p class="stage">1단계 확인용이라 도리 자리도 직접 둬요. 기록은 아직 저장되지 않아요.</p>
+  </footer>
+</main>
+<script src="js/config.js"></script>
+<script src="js/rules.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>

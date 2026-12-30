@@ -1,0 +1,110 @@
+// 대국 화면. 1단계에서는 도리 자리도 사람이 직접 둔다.
+(function () {
+  const { CONFIG, Rules } = Dori;
+  const { BLACK } = Rules;
+  const SIZE = CONFIG.rules.size;
+  const $ = (id) => document.getElementById(id);
+  const NAME = { me: '나', dori: '도리' };
+
+  let game = Rules.createGame(CONFIG.rules, CONFIG.firstPlayer);
+  let preview = null; // 한 번 눌러 미리보기 중인 칸
+  const tally = { me: 0, dori: 0, draw: 0 };
+  const cells = [];
+
+  function buildBoard() {
+    $('board').style.setProperty('--n', SIZE);
+    let d = '';
+    for (let i = 0; i < SIZE; i++) {
+      d += `M.5 ${i + .5}H${SIZE - .5}M${i + .5} .5V${SIZE - .5}`;
+    }
+    const mid = (SIZE - 1) / 2, edge = 2;
+    const stars = SIZE % 2 && SIZE >= 9
+      ? [[edge, edge], [edge, SIZE - 1 - edge], [mid, mid], [SIZE - 1 - edge, edge], [SIZE - 1 - edge, SIZE - 1 - edge]]
+      : [];
+    $('lines').setAttribute('viewBox', `0 0 ${SIZE} ${SIZE}`);
+    $('lines').innerHTML = `<path d="${d}"/>` +
+      stars.map(([r, c]) => `<circle cx="${c + .5}" cy="${r + .5}" r=".08"/>`).join('');
+
+    for (let i = 0; i < SIZE * SIZE; i++) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.tabIndex = i === Math.floor(SIZE * SIZE / 2) ? 0 : -1;
+      b.addEventListener('click', () => tap(i));
+      cells.push(b);
+      $('cells').append(b);
+    }
+    $('cells').addEventListener('keydown', moveFocus);
+  }
+
+  // 키보드: 방향키로 칸 이동, Enter나 Space로 누르기
+  function moveFocus(e) {
+    const step = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0] }[e.key];
+    const at = cells.indexOf(document.activeElement);
+    if (!step || at < 0) return;
+    e.preventDefault();
+    const r = Math.floor(at / SIZE) + step[0], c = at % SIZE + step[1];
+    if (r < 0 || r >= SIZE || c < 0 || c >= SIZE) return;
+    cells[at].tabIndex = -1;
+    cells[r * SIZE + c].tabIndex = 0;
+    cells[r * SIZE + c].focus();
+  }
+
+  function tap(cell) {
+    if (!Rules.canPlay(game, cell)) return;
+    if (preview !== cell) {
+      preview = cell;
+    } else {
+      preview = null;
+      Rules.play(game, cell);
+      if (game.status === 'won') tally[Rules.playerOf(game, game.winner)]++;
+      if (game.status === 'draw') tally.draw++;
+    }
+    render();
+  }
+
+  function nextGame() {
+    game = Rules.createGame(CONFIG.rules, Rules.otherPlayer(game.first));
+    preview = null;
+    render();
+  }
+
+  const colorName = (color) => (color === BLACK ? 'black' : 'white');
+
+  function render() {
+    const last = game.moves[game.moves.length - 1];
+    cells.forEach((b, i) => {
+      const stone = game.board[i];
+      const shown = stone || (i === preview ? game.turn : 0);
+      b.className = [
+        shown && 'stone ' + colorName(shown),
+        i === preview && 'preview',
+        i === last && 'last',
+        game.line.includes(i) && 'win',
+      ].filter(Boolean).join(' ');
+      const what = stone ? (stone === BLACK ? '흑돌' : '백돌') : i === preview ? '미리보기' : '빈칸';
+      b.setAttribute('aria-label', `${Math.floor(i / SIZE) + 1}행 ${i % SIZE + 1}열 ${what}`);
+    });
+
+    for (const p of ['me', 'dori']) {
+      const el = $('p-' + p);
+      el.querySelector('i').className = colorName(Rules.colorOf(game, p));
+      el.querySelector('b').textContent = tally[p] + '승';
+      const active = game.status === 'playing'
+        ? Rules.playerOf(game, game.turn) === p
+        : game.status === 'won' && Rules.playerOf(game, game.winner) === p;
+      el.classList.toggle('on', active);
+    }
+
+    const over = game.status !== 'playing';
+    const who = NAME[Rules.playerOf(game, game.status === 'won' ? game.winner : game.turn)];
+    $('title').textContent = game.status === 'won' ? `${who} 승리!` : over ? '무승부' : `${who} 차례`;
+    $('hint').textContent = over ? `${game.moves.length}수 만에 끝났어요. 다음 판은 선공이 바뀌어요.`
+      : preview !== null ? '같은 칸을 한 번 더 누르면 놓아요.'
+      : '놓을 칸을 눌러 보세요.';
+    $('next').hidden = !over;
+  }
+
+  buildBoard();
+  $('next').addEventListener('click', nextGame);
+  render();
+})();
