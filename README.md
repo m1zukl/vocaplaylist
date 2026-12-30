@@ -2,7 +2,8 @@
 
 오직 나와 둔 판으로만 배우는 AI 캐릭터 '도리'와 두는 15×15 오목. 설치와 서버가 필요 없는 정적 웹페이지다.
 
-- 실행: `index.html`을 브라우저로 연다.
+- 바로 하기: https://m1zukl.github.io/vocaplaylist/
+- 내 컴퓨터에서 실행: `index.html`을 브라우저로 연다.
 - 테스트: `node --test tests/*.test.js` (Node 22에서 확인)
 - 판 크기, 규칙, 학습 강도: `js/config.js`
 
